@@ -908,13 +908,17 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
             </div>
           </section>
 
-          {/* Active Trips on Road with Force End Trip Button */}
+          {/* Active Trips on Road with Force End Trip & Inspect Details */}
           <ActiveTripsPanel
             trips={trips}
             busLocations={busLocations}
             buses={buses}
             onForceEndTrip={handleForceEndTrip}
             onUpdateDestination={handleUpdateTripDestination}
+            onInspectBus={(busId) => {
+              setSelectedDetailBusId(busId);
+              setActiveTab('buses');
+            }}
           />
 
           {/* Main Split Grid: Left = Live Map, Right = Movable Calendar & Live Attendance */}

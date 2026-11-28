@@ -122,6 +122,13 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
     );
   };
 
+  const todayKey = toLocalDateKey();
+  const jumpToToday = () => {
+    const now = new Date();
+    setMonthCursor(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelectedDateKey(toLocalDateKey());
+  };
+
   return (
     <section className="dashboard-panel ledger-panel">
       <div className="panel-header">
@@ -158,26 +165,37 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
         <div className="space-y-4">
           {/* Movable Month Header */}
           <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-            <div className="flex items-center justify-between mb-3">
-              <button
-                type="button"
-                onClick={() => shiftMonth(-1)}
-                className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
-                title="Previous Month"
-              >
-                <ChevronLeft size={15} />
-              </button>
-              <span className="text-sm font-bold text-slate-100">
-                {MONTH_NAMES[monthCursor.getMonth()]} {monthCursor.getFullYear()}
-              </span>
-              <button
-                type="button"
-                onClick={() => shiftMonth(1)}
-                className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
-                title="Next Month"
-              >
-                <ChevronRight size={15} />
-              </button>
+            <div className="flex items-center justify-between mb-3 gap-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(-1)}
+                  className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
+                  title="Previous Month"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <span className="text-sm font-bold text-slate-100 min-w-[130px] text-center">
+                  {MONTH_NAMES[monthCursor.getMonth()]} {monthCursor.getFullYear()}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => shiftMonth(1)}
+                  className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
+                  title="Next Month"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+              {selectedDateKey !== todayKey && (
+                <button
+                  type="button"
+                  onClick={jumpToToday}
+                  className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/30"
+                >
+                  Today
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 mb-1.5">
@@ -196,15 +214,18 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                   return <div key={`empty-${idx}`} className="h-8" />;
                 }
                 const isSelected = cell.dateKey === selectedDateKey;
+                const isToday = cell.dateKey === todayKey;
                 const hasTrip = tripDatesSet.has(cell.dateKey);
                 return (
                   <button
                     key={cell.dateKey}
                     type="button"
                     onClick={() => setSelectedDateKey(cell.dateKey!)}
-                    className={`h-8 rounded-lg text-xs font-semibold relative flex items-center justify-center transition-colors ${
+                    className={`h-8 rounded-lg text-xs font-semibold tabular-nums relative flex items-center justify-center transition-colors ${
                       isSelected
                         ? 'bg-emerald-500 text-slate-950 font-extrabold'
+                        : isToday
+                        ? 'bg-slate-800 text-emerald-300 ring-1 ring-emerald-500/50 hover:bg-slate-700'
                         : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
@@ -256,25 +277,25 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                     : t.status === 'active' || t.status === 'sos'
                     ? 'Active'
                     : '—';
-                  const tripPassengerCount = logsOnDate.filter(
+                  const tripLogs = logsOnDate.filter(
                     (l) => l.tripId === t.id,
-                  ).length;
+                  );
 
                   return (
                     <div
                       key={t.id}
-                      className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs flex flex-col gap-1"
+                      className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs flex flex-col gap-1.5"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-100">
                           {t.busId} • Trip {idx + 1} (
                           {t.tripDirection === 'to_home' ? 'To Home' : 'To Campus'})
                         </span>
-                        <span className="text-[11px] font-semibold text-emerald-400">
-                          {tripPassengerCount} boarded
+                        <span className="text-[11px] font-semibold tabular-nums text-emerald-400">
+                          {tripLogs.length} boarded
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 tabular-nums">
                         <span className="flex items-center gap-1">
                           <Clock size={12} />
                           {startLabel} – {endLabel}
@@ -285,6 +306,14 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                         </span>
                         <span>Driver: {t.driverId}</span>
                       </div>
+                      {tripLogs.length > 0 && (
+                        <div className="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
+                          Passengers:{' '}
+                          <span className="text-slate-200">
+                            {tripLogs.map((l) => l.studentName || l.studentId).join(', ')}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

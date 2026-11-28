@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import type { Schema } from '../../amplify/data/resource';
-import { Radio, Square, Navigation, Clock, User, MapPin } from 'lucide-react';
+import { Radio, Square, Navigation, Clock, User, MapPin, ArrowUpRight } from 'lucide-react';
 
 type TripType = Schema['Trip']['type'];
 type BusLocationType = Schema['BusLocation']['type'];
@@ -16,6 +16,7 @@ interface ActiveTripsPanelProps {
     busId: string,
     destination: string,
   ) => Promise<void>;
+  onInspectBus: (busId: string) => void;
 }
 
 export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
@@ -24,6 +25,7 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
   buses,
   onForceEndTrip,
   onUpdateDestination,
+  onInspectBus,
 }) => {
   const activeTrips = trips.filter(
     (t) => t.status === 'active' || t.status === 'sos',
@@ -89,7 +91,16 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    className="btn-secondary text-[11px] py-1 px-2"
+                    title={`Open full Bus Detail view for ${trip.busId}`}
+                    onClick={() => onInspectBus(trip.busId)}
+                  >
+                    <ArrowUpRight size={12} className="text-sky-400" />
+                    <span>Details</span>
+                  </button>
                   <button
                     type="button"
                     className="btn-secondary text-[11px] py-1 px-2"
