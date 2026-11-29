@@ -15,7 +15,8 @@ import {
   Bus as BusIcon,
   Phone,
   School,
-  Sparkles,
+  Database,
+  Shuffle,
   Check,
   AlertCircle,
   Lock,
@@ -433,37 +434,36 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
   return (
     <div className="manager-view">
-      {/* Toast notification */}
       {toastMessage && (
         <div className="floating-toast">
-          <CheckCircle size={18} className="text-emerald-400" />
+          <CheckCircle size={16} strokeWidth={1.5} className="text-[#4cc38a]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* One-time Issued Credential Notice (never persisted in cleartext) */}
       {issuedCredential && (
-        <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-4">
-          <div className="text-xs text-emerald-200">
-            <strong className="text-emerald-300 block mb-0.5">
-              One-Time Credentials for {issuedCredential.fullName} ({issuedCredential.role.toUpperCase()})
+        <div className="p-3.5 rounded-[12px] bg-[#4cc38a]/10 border border-[#4cc38a]/25 flex items-center justify-between gap-4 flex-wrap">
+          <div className="text-[13px] text-[#eef0f5]">
+            <strong className="font-medium text-[#4cc38a] block mb-0.5">
+              One-time credentials for {issuedCredential.fullName} ({issuedCredential.role})
             </strong>
-            Login ID: <code className="bg-slate-900 px-1.5 py-0.5 rounded">{issuedCredential.loginId}</code>{' '}
-            | PIN: <code className="bg-slate-900 px-1.5 py-0.5 rounded">{issuedCredential.pin}</code>{' '}
-            <span className="text-slate-400">(stored hashed; share now and dismiss)</span>
+            Login ID: <code className="bg-[#11141c] font-mono px-1.5 py-0.5 rounded border border-[rgba(238,240,245,0.08)]">{issuedCredential.loginId}</code>{' '}
+            <span className="mx-1 text-[#7a8296]">·</span>
+            PIN: <code className="bg-[#11141c] font-mono px-1.5 py-0.5 rounded border border-[rgba(238,240,245,0.08)]">{issuedCredential.pin}</code>{' '}
+            <span className="text-[12px] text-[#7a8296]">(stored hashed — share now and dismiss)</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              className="btn-secondary text-xs py-1.5 px-2.5"
+              className="btn-secondary h-[32px] text-[12px] px-2.5"
               onClick={() => {
                 navigator.clipboard.writeText(
                   `Login ID: ${issuedCredential.loginId}\nPIN: ${issuedCredential.pin}\nRole: ${issuedCredential.role}`,
                 );
-                showToast('One-time credentials copied to clipboard');
+                showToast('One-time credentials copied');
               }}
             >
-              <Copy size={13} />
+              <Copy size={13} strokeWidth={1.5} />
               <span>Copy</span>
             </button>
             <button
@@ -472,32 +472,28 @@ export const UsersManager: FC<UsersManagerProps> = ({
               onClick={() => setIssuedCredential(null)}
               title="Dismiss"
             >
-              <X size={16} />
+              <X size={15} strokeWidth={1.5} />
             </button>
           </div>
         </div>
       )}
 
-      {/* Top action strip */}
       <div className="manager-header-strip">
-        <div className="manager-title-group">
-          <div className="flex items-center gap-2">
-            <Users size={22} className="text-emerald-400" />
-            <h2 className="text-xl font-bold text-slate-100">
-              Passengers &amp; Transit Staff Directory
-            </h2>
-          </div>
-          <span className="text-xs text-slate-400">
-            {users.length} registered campus profiles in DynamoDB
-          </span>
+        <div>
+          <h2 className="text-[18px] font-medium text-[#eef0f5] tracking-[-0.01em]">
+            Passengers &amp; staff directory
+          </h2>
+          <p className="text-[13px] text-[#7a8296] mt-0.5 tabular-nums">
+            {users.length} registered profiles
+          </p>
         </div>
 
         <div className="manager-actions-row">
           <div className="search-box">
-            <Search size={15} className="search-icon" />
+            <Search size={14} strokeWidth={1.5} className="search-icon" />
             <input
               type="text"
-              placeholder="Search by name, Login ID, or bus..."
+              placeholder="Search name, login ID, or bus"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="search-input"
@@ -506,78 +502,76 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
           <button
             type="button"
-            className="btn-secondary flex items-center gap-2 text-xs"
+            className="btn-secondary h-[36px] text-[13px]"
             onClick={() => setIsFeeImportOpen(true)}
             title="Upload .csv or .xlsx to update fees, extend validity dates, and register new passengers"
           >
-            <FileSpreadsheet size={14} className="text-emerald-400" />
-            <span>Import Fee CSV / Excel</span>
+            <FileSpreadsheet size={15} strokeWidth={1.5} className="text-[#a3a9b8]" />
+            <span>Import CSV / Excel</span>
           </button>
 
           <button
             type="button"
-            className="btn-secondary flex items-center gap-2 text-xs"
+            className="btn-secondary h-[36px] text-[13px]"
             onClick={handleSeed}
             disabled={isSeeding}
-            title="Seed 1 sample bus, 1 driver, 2 passengers, and 1 parent"
+            title="Seed sample bus, driver, passengers, and parent"
           >
-            <Sparkles size={14} className="text-amber-400" />
-            <span>{isSeeding ? 'Seeding...' : 'Load Sample Data'}</span>
+            <Database size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+            <span>{isSeeding ? 'Seeding' : 'Load sample data'}</span>
           </button>
 
           <button
             type="button"
-            className="btn-primary"
+            className="btn-primary h-[36px]"
             onClick={() => handleOpenAddModal('student')}
           >
-            <UserPlus size={18} />
-            <span>Add User</span>
+            <UserPlus size={15} strokeWidth={1.5} />
+            <span>Add user</span>
           </button>
         </div>
       </div>
 
-      {/* Role, Bus & Fee Filters + Bulk Cleanup Bar */}
-      <div className="role-filter-row flex-wrap justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className={`role-filter-pill ${roleFilter === 'all' ? 'active' : ''}`}
-            onClick={() => setRoleFilter('all')}
-          >
-            All Users <span className="pill-count">{counts.all}</span>
-          </button>
-          <button
-            type="button"
-            className={`role-filter-pill ${roleFilter === 'student' ? 'active' : ''}`}
-            onClick={() => setRoleFilter('student')}
-          >
-            <School size={13} className="text-blue-400" />
-            Passengers <span className="pill-count">{counts.student}</span>
-          </button>
-          <button
-            type="button"
-            className={`role-filter-pill ${roleFilter === 'driver' ? 'active' : ''}`}
-            onClick={() => setRoleFilter('driver')}
-          >
-            <BusIcon size={13} className="text-emerald-400" />
-            Drivers <span className="pill-count">{counts.driver}</span>
-          </button>
-          <button
-            type="button"
-            className={`role-filter-pill ${roleFilter === 'parent' ? 'active' : ''}`}
-            onClick={() => setRoleFilter('parent')}
-          >
-            <Phone size={13} className="text-purple-400" />
-            Parents <span className="pill-count">{counts.parent}</span>
-          </button>
+      <div className="role-filter-row">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="segmented-control">
+            <button
+              type="button"
+              className={`segmented-btn ${roleFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setRoleFilter('all')}
+            >
+              All <span className="font-mono text-[11px] text-[#7a8296] tabular-nums ml-1">{counts.all}</span>
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn ${roleFilter === 'student' ? 'active' : ''}`}
+              onClick={() => setRoleFilter('student')}
+            >
+              Passengers <span className="font-mono text-[11px] text-[#7a8296] tabular-nums ml-1">{counts.student}</span>
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn ${roleFilter === 'driver' ? 'active' : ''}`}
+              onClick={() => setRoleFilter('driver')}
+            >
+              Drivers <span className="font-mono text-[11px] text-[#7a8296] tabular-nums ml-1">{counts.driver}</span>
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn ${roleFilter === 'parent' ? 'active' : ''}`}
+              onClick={() => setRoleFilter('parent')}
+            >
+              Parents <span className="font-mono text-[11px] text-[#7a8296] tabular-nums ml-1">{counts.parent}</span>
+            </button>
+          </div>
 
           <select
             value={busFilter}
             onChange={(e) => setBusFilter(e.target.value)}
-            className="text-xs bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200"
-            title="Filter by Assigned Bus"
+            className="filter-select"
+            title="Filter by assigned bus"
           >
-            <option value="all">All Buses</option>
+            <option value="all">All buses</option>
             {buses.map((b) => (
               <option key={b.busId} value={b.busId}>
                 {b.busId}
@@ -590,12 +584,12 @@ export const UsersManager: FC<UsersManagerProps> = ({
             onChange={(e) =>
               setFeeFilter(e.target.value as 'all' | 'valid' | 'unpaid_or_expired')
             }
-            className="text-xs bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200"
-            title="Filter by Fee / Validity Status for Cleanup"
+            className="filter-select"
+            title="Filter by fee validity status"
           >
-            <option value="all">All Fee Statuses</option>
-            <option value="valid">Fee Paid &amp; Valid</option>
-            <option value="unpaid_or_expired">Pending / Expired</option>
+            <option value="all">All fee statuses</option>
+            <option value="valid">Paid &amp; valid</option>
+            <option value="unpaid_or_expired">Pending / expired</option>
           </select>
         </div>
 
@@ -603,15 +597,14 @@ export const UsersManager: FC<UsersManagerProps> = ({
           <button
             type="button"
             onClick={handleBulkDelete}
-            className="btn-force-end text-xs py-1.5 px-3"
+            className="btn-danger-outline h-[32px] text-[12px] px-3 tabular-nums"
           >
-            <Trash2 size={14} />
-            <span>Delete Selected ({selectedIds.length})</span>
+            <Trash2 size={14} strokeWidth={1.5} />
+            <span>Delete selected ({selectedIds.length})</span>
           </button>
         )}
       </div>
 
-      {/* User Directory Table */}
       {filteredUsers.length > 0 ? (
         <div className="table-responsive">
           <table className="ledger-table users-table">
@@ -622,14 +615,14 @@ export const UsersManager: FC<UsersManagerProps> = ({
                     type="checkbox"
                     checked={allFilteredSelected}
                     onChange={toggleSelectAllFiltered}
-                    title="Select all visible rows for bulk cleanup"
+                    title="Select all visible rows"
                   />
                 </th>
-                <th>Full Name</th>
+                <th>Full name</th>
                 <th>Role</th>
                 <th>Login ID</th>
-                <th>Assigned Bus</th>
-                <th>Fee Status / Relation</th>
+                <th>Assigned bus</th>
+                <th>Fee / relation</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -641,43 +634,34 @@ export const UsersManager: FC<UsersManagerProps> = ({
                 const isLocked =
                   !!user.lockedUntil && Date.parse(user.lockedUntil) > nowMs;
                 const feeValid = isUserFeeValid(user);
+                const isSelected = selectedIds.includes(user.userId);
 
                 return (
-                  <tr key={user.userId}>
+                  <tr key={user.userId} className={isSelected ? 'row-selected' : ''}>
                     <td>
                       <input
                         type="checkbox"
-                        checked={selectedIds.includes(user.userId)}
+                        checked={isSelected}
                         onChange={() => toggleSelectedUser(user.userId)}
                       />
                     </td>
                     <td>
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`avatar-circle ${
-                            isStudent
-                              ? 'bg-blue-500/20 text-blue-400'
-                              : isDriver
-                              ? 'bg-emerald-500/20 text-emerald-400'
-                              : 'bg-purple-500/20 text-purple-400'
-                          }`}
-                        >
+                      <div className="flex items-center gap-2.5">
+                        <div className="avatar-circle">
                           {user.fullName.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div className="font-semibold text-slate-100">
-                            {user.fullName}
-                          </div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="font-medium text-[#eef0f5]">{user.fullName}</div>
+                          <div className="text-[12px] text-[#7a8296] tabular-nums">
                             {isParent && user.parentOfStudentId
-                              ? `Parent of: ${user.parentOfStudentId}`
+                              ? `Parent of ${user.parentOfStudentId}`
                               : isDriver
-                              ? 'Authorized Fleet Pilot'
+                              ? 'Authorized driver'
                               : isStudent
                               ? user.phone
-                                ? `Phone: ${user.phone}`
-                                : 'Verified Transit Passenger'
-                              : 'Campus User'}
+                                ? `Phone ${user.phone}`
+                                : 'Registered passenger'
+                              : 'Campus user'}
                           </div>
                         </div>
                       </div>
@@ -685,26 +669,18 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
                     <td>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`role-badge ${
-                            isStudent
-                              ? 'role-student'
-                              : isDriver
-                              ? 'role-driver'
-                              : 'role-parent'
-                          }`}
-                        >
-                          {isStudent ? 'PASSENGER' : user.role.toUpperCase()}
+                        <span className="role-badge">
+                          {isStudent ? 'Passenger' : isDriver ? 'Driver' : 'Parent'}
                         </span>
                         {isLocked && (
                           <button
                             type="button"
                             onClick={() => handleUnlockUser(user)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-300 bg-red-500/15 border border-red-500/30 px-2 py-0.5 rounded hover:bg-red-500/25"
-                            title="Account temporarily locked; click to unlock"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#e5484d] bg-[#e5484d]/12 border border-[#e5484d]/25 px-2 py-0.5 rounded-[6px] hover:bg-[#e5484d]/20"
+                            title="Account temporarily locked — click to unlock"
                           >
-                            <Lock size={11} />
-                            <span>Locked (Unlock)</span>
+                            <Lock size={11} strokeWidth={1.5} />
+                            <span>Locked · Unlock</span>
                           </button>
                         )}
                       </div>
@@ -712,19 +688,19 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
                     <td>
                       <div className="flex items-center gap-1.5">
-                        <code className="text-slate-300 font-mono text-xs bg-slate-900/60 px-2 py-1 rounded border border-slate-800">
+                        <code className="text-[#eef0f5] font-mono text-[12px] bg-[#161a24] px-2 py-1 rounded-[6px] border border-[rgba(238,240,245,0.08)]">
                           {user.loginId}
                         </code>
                         <button
                           type="button"
                           className="secret-icon-btn"
                           onClick={() => handleCopyLoginId(user)}
-                          title="Copy Login ID"
+                          title="Copy login ID"
                         >
                           {copiedId === user.userId ? (
-                            <Check size={13} className="text-emerald-400" />
+                            <Check size={13} strokeWidth={1.5} className="text-[#4cc38a]" />
                           ) : (
-                            <Copy size={13} />
+                            <Copy size={13} strokeWidth={1.5} />
                           )}
                         </button>
                       </div>
@@ -734,7 +710,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
                       {user.assignedBusId ? (
                         <span className="bus-pill">{user.assignedBusId}</span>
                       ) : (
-                        <span className="text-xs text-slate-500">Unassigned</span>
+                        <span className="text-[12px] text-[#7a8296]">Unassigned</span>
                       )}
                     </td>
 
@@ -747,33 +723,33 @@ export const UsersManager: FC<UsersManagerProps> = ({
                               feeValid ? 'fee-paid' : 'fee-unpaid'
                             }`}
                             onClick={() => onToggleFeePaid(user.userId, user.feePaid ?? true)}
-                            title="Click to toggle fee status in DynamoDB"
+                            title="Click to toggle fee status"
                           >
                             {feeValid ? (
                               <>
-                                <CheckCircle size={12} />
+                                <CheckCircle size={12} strokeWidth={1.5} />
                                 <span>Paid</span>
                               </>
                             ) : (
                               <>
-                                <AlertCircle size={12} />
+                                <AlertCircle size={12} strokeWidth={1.5} />
                                 <span>{user.feePaid === false ? 'Unpaid' : 'Expired'}</span>
                               </>
                             )}
                           </button>
                           {(user.feeValidUntil || user.feeReceiptId) && (
-                            <span className="text-[10px] text-slate-400 font-mono">
+                            <span className="text-[11px] text-[#7a8296] font-mono tabular-nums">
                               {user.feeValidUntil ? `Till ${user.feeValidUntil.slice(0, 10)}` : ''}
-                              {user.feeReceiptId ? ` • ${user.feeReceiptId}` : ''}
+                              {user.feeReceiptId ? ` · ${user.feeReceiptId}` : ''}
                             </span>
                           )}
                         </div>
                       ) : isParent ? (
-                        <span className="text-xs text-purple-300">
+                        <span className="text-[12px] text-[#a3a9b8]">
                           Child: {user.parentOfStudentId || 'N/A'}
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-400">Regular Staff</span>
+                        <span className="text-[12px] text-[#7a8296]">Regular staff</span>
                       )}
                     </td>
 
@@ -783,17 +759,17 @@ export const UsersManager: FC<UsersManagerProps> = ({
                           type="button"
                           className="table-action-btn"
                           onClick={() => handleOpenEditModal(user)}
-                          title="Edit User / Reset PIN"
+                          title="Edit user or reset PIN"
                         >
-                          <Edit2 size={14} />
+                          <Edit2 size={14} strokeWidth={1.5} />
                         </button>
                         <button
                           type="button"
                           className="table-action-btn delete-btn"
                           onClick={() => handleDelete(user)}
-                          title="Delete User"
+                          title="Delete user"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} strokeWidth={1.5} />
                         </button>
                       </div>
                     </td>
@@ -805,63 +781,62 @@ export const UsersManager: FC<UsersManagerProps> = ({
         </div>
       ) : (
         <div className="empty-manager-state">
-          <Users size={44} className="text-slate-600 mb-3" />
-          <h4 className="text-lg font-bold text-slate-300">No Users Found</h4>
-          <p className="text-sm text-slate-400 max-w-md text-center mt-1">
+          <Users size={36} strokeWidth={1.5} className="text-[#7a8296] mb-3" />
+          <h4 className="text-[16px] font-medium text-[#eef0f5]">No users found</h4>
+          <p className="text-[13px] text-[#7a8296] max-w-md text-center mt-1">
             {searchQuery
-              ? `No user records match "${searchQuery}".`
-              : 'Add your first passenger, driver, or parent profile, or seed sample data.'}
+              ? `No records match "${searchQuery}".`
+              : 'Add a passenger, driver, or parent profile, or load sample data.'}
           </p>
           <div className="flex items-center gap-3 mt-4">
             <button
               type="button"
-              className="btn-secondary flex items-center gap-2"
+              className="btn-secondary"
               onClick={handleSeed}
               disabled={isSeeding}
             >
-              <Sparkles size={16} className="text-amber-400" />
-              <span>{isSeeding ? 'Seeding...' : 'Load Sample Campus Data'}</span>
+              <Database size={15} strokeWidth={1.5} className="text-[#a3a9b8]" />
+              <span>{isSeeding ? 'Seeding' : 'Load sample data'}</span>
             </button>
             <button
               type="button"
               className="btn-primary"
               onClick={() => handleOpenAddModal('student')}
             >
-              <UserPlus size={18} />
-              <span>Add New User</span>
+              <UserPlus size={15} strokeWidth={1.5} />
+              <span>Add user</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Add / Edit User Modal */}
       {isModalOpen && (
         <div className="modal-backdrop">
           <div className="modal-card">
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingUser ? `Edit ${editingUser.fullName}` : 'Register New Campus User'}
+                {editingUser ? `Edit ${editingUser.fullName}` : 'Register new user'}
               </h3>
               <button
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setIsModalOpen(false)}
+                title="Close"
               >
-                <X size={20} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="modal-form">
-              {/* Role Selector Tabs */}
               <div className="form-group">
-                <label>Select User Role</label>
+                <label>User role</label>
                 <div className="modal-role-selector">
                   <button
                     type="button"
                     className={`modal-role-btn ${formRole === 'student' ? 'active' : ''}`}
                     onClick={() => handleRoleChange('student')}
                   >
-                    <School size={16} />
+                    <School size={15} strokeWidth={1.5} />
                     <span>Passenger</span>
                   </button>
                   <button
@@ -869,7 +844,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
                     className={`modal-role-btn ${formRole === 'driver' ? 'active' : ''}`}
                     onClick={() => handleRoleChange('driver')}
                   >
-                    <BusIcon size={16} />
+                    <BusIcon size={15} strokeWidth={1.5} />
                     <span>Driver</span>
                   </button>
                   <button
@@ -877,15 +852,14 @@ export const UsersManager: FC<UsersManagerProps> = ({
                     className={`modal-role-btn ${formRole === 'parent' ? 'active' : ''}`}
                     onClick={() => handleRoleChange('parent')}
                   >
-                    <Phone size={16} />
+                    <Phone size={15} strokeWidth={1.5} />
                     <span>Parent</span>
                   </button>
                 </div>
               </div>
 
-              {/* Full Name */}
               <div className="form-group">
-                <label>Full Legal Name</label>
+                <label>Full name</label>
                 <input
                   type="text"
                   required
@@ -895,14 +869,13 @@ export const UsersManager: FC<UsersManagerProps> = ({
                 />
               </div>
 
-              {/* Login ID */}
               <div className="form-group">
                 <label>
                   {formRole === 'student'
-                    ? 'Passenger Login ID'
+                    ? 'Passenger login ID'
                     : formRole === 'driver'
-                    ? 'Driver Login ID'
-                    : 'Parent Phone Number (Login ID)'}
+                    ? 'Driver login ID'
+                    : 'Parent phone number (login ID)'}
                 </label>
                 <input
                   type="text"
@@ -919,9 +892,8 @@ export const UsersManager: FC<UsersManagerProps> = ({
                 />
               </div>
 
-              {/* Phone Number (First 6 digits used as default initial PIN if PIN blank) */}
               <div className="form-group">
-                <label>Mobile Phone Number (optional — first 6 digits = default PIN)</label>
+                <label>Phone number (optional — first 6 digits used as initial PIN)</label>
                 <input
                   type="tel"
                   placeholder="e.g. 9876543210"
@@ -930,24 +902,23 @@ export const UsersManager: FC<UsersManagerProps> = ({
                 />
               </div>
 
-              {/* PIN with CSPRNG Random button and eye toggle */}
               <div className="form-group">
                 <div className="flex items-center justify-between">
                   <label>
                     {editingUser
-                      ? 'Reset Access PIN (leave blank to keep current)'
-                      : 'Access PIN (leave blank to use first 6 digits of Phone)'}
+                      ? 'Reset access PIN (leave blank to keep current)'
+                      : 'Access PIN (leave blank to use first 6 digits of phone)'}
                   </label>
                   <button
                     type="button"
-                    className="text-xs text-emerald-400 hover:underline flex items-center gap-1"
+                    className="text-[12px] text-[#10b981] hover:underline flex items-center gap-1"
                     onClick={() => {
                       setFormPin(generateSecurePin());
                       setShowPin(true);
                     }}
                   >
-                    <Sparkles size={11} />
-                    Random PIN
+                    <Shuffle size={12} strokeWidth={1.5} />
+                    <span>Random PIN</span>
                   </button>
                 </div>
                 <div className="relative flex items-center">
@@ -962,48 +933,46 @@ export const UsersManager: FC<UsersManagerProps> = ({
                     }
                     value={formPin}
                     onChange={(e) => setFormPin(e.target.value.replace(/\D/g, ''))}
-                    className="w-full pr-10 font-mono text-center tracking-widest text-base font-bold text-emerald-400"
+                    className="w-full pr-10 font-mono text-center tracking-widest text-[15px] font-medium text-[#10b981] tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPin((prev) => !prev)}
-                    className="absolute right-3 text-slate-400 hover:text-slate-200 transition-colors"
+                    className="absolute right-3 text-[#7a8296] hover:text-[#eef0f5] transition-colors"
                     aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
                     title={showPin ? 'Hide PIN' : 'Show PIN'}
                   >
-                    {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPin ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                   </button>
                 </div>
               </div>
 
-              {/* Assigned Bus */}
               <div className="form-group">
-                <label>Assigned Bus Fleet</label>
+                <label>Assigned bus</label>
                 <select
                   value={formAssignedBusId}
                   onChange={(e) => setFormAssignedBusId(e.target.value)}
                   className="modal-select"
                 >
-                  <option value="">-- Select Assigned Bus --</option>
+                  <option value="">Select assigned bus</option>
                   {buses.map((b) => (
                     <option key={b.busId} value={b.busId}>
                       {b.busId} — {b.routeName}
                     </option>
                   ))}
-                  {buses.length === 0 && <option value="BUS_01">BUS_01 (Default)</option>}
+                  {buses.length === 0 && <option value="BUS_01">BUS_01</option>}
                 </select>
               </div>
 
-              {/* Parent of Passenger Dropdown */}
               {formRole === 'parent' && (
                 <div className="form-group">
-                  <label>Linked Passenger (Child / Ward)</label>
+                  <label>Linked passenger</label>
                   <select
                     value={formParentOfStudentId}
                     onChange={(e) => setFormParentOfStudentId(e.target.value)}
                     className="modal-select"
                   >
-                    <option value="">-- Select Linked Passenger --</option>
+                    <option value="">Select linked passenger</option>
                     {studentUsers.map((s) => (
                       <option key={s.userId} value={s.loginId}>
                         {s.fullName} ({s.loginId})
@@ -1013,24 +982,23 @@ export const UsersManager: FC<UsersManagerProps> = ({
                       <option value="student_01">Aarav Patel (student_01)</option>
                     )}
                   </select>
-                  <span className="text-[11px] text-slate-400 mt-1">
-                    Enables parent to live-track their ward&apos;s specific assigned bus.
+                  <span className="text-[12px] text-[#7a8296] mt-1">
+                    Enables the parent account to track their ward&apos;s assigned bus.
                   </span>
                 </div>
               )}
 
-              {/* Fee Paid Toggle + Validity */}
               {formRole === 'student' && (
                 <div className="form-group space-y-2.5">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-slate-900/60 border border-slate-800">
+                  <div className="flex items-center justify-between p-3 rounded-[10px] bg-[#161a24] border border-[rgba(238,240,245,0.08)]">
                     <div>
-                      <span className="font-semibold text-sm text-slate-100 block">
-                        Transit Fee Clearance
+                      <span className="font-medium text-[13px] text-[#eef0f5] block">
+                        Transit fee clearance
                       </span>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-[12px] text-[#7a8296]">
                         {formFeePaid
                           ? 'Valid pass — QR scanning will approve boarding'
-                          : 'Unpaid — Blocked unless bus-wise grace override is active'}
+                          : 'Unpaid — blocked unless a bus grace override is active'}
                       </span>
                     </div>
                     <label className="toggle-switch">
@@ -1045,7 +1013,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-xs text-slate-300">Valid Until Date (optional)</label>
+                      <label>Valid until (optional)</label>
                       <input
                         type="date"
                         value={formFeeValidUntil}
@@ -1053,7 +1021,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-slate-300">Receipt No (optional)</label>
+                      <label>Receipt no (optional)</label>
                       <input
                         type="text"
                         placeholder="e.g. REC-2026-101"
@@ -1079,10 +1047,10 @@ export const UsersManager: FC<UsersManagerProps> = ({
                   disabled={isSubmitting}
                 >
                   {isSubmitting
-                    ? 'Saving...'
+                    ? 'Saving'
                     : editingUser
-                    ? 'Update User'
-                    : 'Register User'}
+                    ? 'Update user'
+                    : 'Register user'}
                 </button>
               </div>
             </form>

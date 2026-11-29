@@ -8,7 +8,6 @@ import {
   Users,
   Search,
   Download,
-  RefreshCw,
   Clock,
   Route,
 } from 'lucide-react';
@@ -130,82 +129,81 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
   };
 
   return (
-    <section className="dashboard-panel ledger-panel">
+    <section className="dashboard-panel">
       <div className="panel-header">
         <div className="panel-title-group">
           {viewMode === 'calendar' ? (
-            <Calendar size={18} className="text-emerald-400" />
+            <Calendar size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
           ) : (
-            <Users size={18} className="text-emerald-400" />
+            <Users size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
           )}
           <h2 className="panel-title">
-            {viewMode === 'calendar' ? 'Trip Calendar & Summary' : 'Live Attendance Ledger'}
+            {viewMode === 'calendar' ? 'Trip calendar and summary' : 'Live attendance ledger'}
           </h2>
         </div>
 
-        <div className="map-layer-switcher">
+        <div className="segmented-control">
           <button
             type="button"
-            className={`layer-switch-btn ${viewMode === 'calendar' ? 'active' : ''}`}
+            className={`segmented-btn ${viewMode === 'calendar' ? 'active' : ''}`}
             onClick={() => setViewMode('calendar')}
           >
             Calendar
           </button>
           <button
             type="button"
-            className={`layer-switch-btn ${viewMode === 'live' ? 'active' : ''}`}
+            className={`segmented-btn ${viewMode === 'live' ? 'active' : ''}`}
             onClick={() => setViewMode('live')}
           >
-            Live Attendance
+            Live attendance
           </button>
         </div>
       </div>
 
       {viewMode === 'calendar' ? (
         <div className="space-y-4">
-          {/* Movable Month Header */}
-          <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+          <div className="p-4 rounded-xl bg-[#0e1118] border border-[rgba(238,240,245,0.08)]">
             <div className="flex items-center justify-between mb-3 gap-2">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => shiftMonth(-1)}
-                  className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
-                  title="Previous Month"
+                  className="w-8 h-8 rounded-lg bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] text-[#a3a9b8] hover:text-[#eef0f5] flex items-center justify-center"
+                  title="Previous month"
                 >
-                  <ChevronLeft size={15} />
+                  <ChevronLeft size={16} strokeWidth={1.5} />
                 </button>
-                <span className="text-sm font-bold text-slate-100 min-w-[130px] text-center">
+                <span className="text-sm font-medium text-[#eef0f5] min-w-[136px] text-center">
                   {MONTH_NAMES[monthCursor.getMonth()]} {monthCursor.getFullYear()}
                 </span>
                 <button
                   type="button"
                   onClick={() => shiftMonth(1)}
-                  className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
-                  title="Next Month"
+                  className="w-8 h-8 rounded-lg bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] text-[#a3a9b8] hover:text-[#eef0f5] flex items-center justify-center"
+                  title="Next month"
                 >
-                  <ChevronRight size={15} />
+                  <ChevronRight size={16} strokeWidth={1.5} />
                 </button>
               </div>
               {selectedDateKey !== todayKey && (
                 <button
                   type="button"
                   onClick={jumpToToday}
-                  className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/30"
+                  className="text-xs font-medium text-[#eef0f5] px-2.5 h-7 rounded-md bg-[#1a1e28] border border-[rgba(238,240,245,0.1)] hover:border-[rgba(238,240,245,0.2)]"
                 >
                   Today
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 mb-1.5">
-              <span>Su</span>
-              <span>Mo</span>
-              <span>Tu</span>
-              <span>We</span>
-              <span>Th</span>
-              <span>Fr</span>
-              <span>Sa</span>
+            <div className="grid grid-cols-7 gap-1 text-center text-xs text-[#7a8296] mb-1.5">
+              <span>Sun</span>
+              <span>Mon</span>
+              <span>Tue</span>
+              <span>Wed</span>
+              <span>Thu</span>
+              <span>Fri</span>
+              <span>Sat</span>
             </div>
 
             <div className="grid grid-cols-7 gap-1">
@@ -221,19 +219,19 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                     key={cell.dateKey}
                     type="button"
                     onClick={() => setSelectedDateKey(cell.dateKey!)}
-                    className={`h-8 rounded-lg text-xs font-semibold tabular-nums relative flex items-center justify-center transition-colors ${
+                    className={`h-8 rounded-lg text-xs font-medium tabular-nums relative flex items-center justify-center transition-colors ${
                       isSelected
-                        ? 'bg-emerald-500 text-slate-950 font-extrabold'
+                        ? 'bg-[#10b981] text-[#06281e] font-semibold'
                         : isToday
-                        ? 'bg-slate-800 text-emerald-300 ring-1 ring-emerald-500/50 hover:bg-slate-700'
-                        : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800'
+                        ? 'bg-[#1a1e28] text-[#eef0f5] ring-1 ring-[rgba(16,185,129,0.5)]'
+                        : 'bg-[#161a24] text-[#a3a9b8] hover:bg-[#1a1e28] hover:text-[#eef0f5]'
                     }`}
                   >
                     <span>{cell.day}</span>
                     {hasTrip && (
                       <span
                         className={`w-1.5 h-1.5 rounded-full absolute bottom-1 ${
-                          isSelected ? 'bg-slate-950' : 'bg-emerald-400'
+                          isSelected ? 'bg-[#06281e]' : 'bg-[#10b981]'
                         }`}
                       />
                     )}
@@ -243,20 +241,18 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
             </div>
           </div>
 
-          {/* Date Summary */}
-          <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-3">
+          <div className="p-4 rounded-xl bg-[#0e1118] border border-[rgba(238,240,245,0.08)] space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-xs font-bold text-slate-200">
-                Summary for {selectedDateKey}
+              <span className="text-xs font-medium text-[#eef0f5] font-mono tabular-nums">
+                {selectedDateKey}
                 {selectedBusFilter !== 'all' ? ` • ${selectedBusFilter}` : ''}
               </span>
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
-                  {tripsOnDate.length} {tripsOnDate.length === 1 ? 'Trip' : 'Trips'}
+              <div className="flex items-center gap-3 text-xs text-[#a3a9b8] font-mono tabular-nums">
+                <span>
+                  {tripsOnDate.length} {tripsOnDate.length === 1 ? 'trip' : 'trips'}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-bold">
-                  {logsOnDate.length} Passengers Served
-                </span>
+                <span className="text-[#7a8296]">•</span>
+                <span>{logsOnDate.length} passengers</span>
               </div>
             </div>
 
@@ -277,39 +273,37 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                     : t.status === 'active' || t.status === 'sos'
                     ? 'Active'
                     : '—';
-                  const tripLogs = logsOnDate.filter(
-                    (l) => l.tripId === t.id,
-                  );
+                  const tripLogs = logsOnDate.filter((l) => l.tripId === t.id);
 
                   return (
                     <div
                       key={t.id}
-                      className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs flex flex-col gap-1.5"
+                      className="p-3 rounded-lg bg-[#161a24] border border-[rgba(238,240,245,0.06)] text-xs flex flex-col gap-1.5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-100">
-                          {t.busId} • Trip {idx + 1} (
-                          {t.tripDirection === 'to_home' ? 'To Home' : 'To Campus'})
+                        <span className="font-medium text-[#eef0f5]">
+                          <span className="font-mono">{t.busId}</span> • Trip {idx + 1} (
+                          {t.tripDirection === 'to_home' ? 'To home' : 'To campus'})
                         </span>
-                        <span className="text-[11px] font-semibold tabular-nums text-emerald-400">
+                        <span className="font-mono tabular-nums text-[#4cc38a]">
                           {tripLogs.length} boarded
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 tabular-nums">
-                        <span className="flex items-center gap-1">
-                          <Clock size={12} />
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-[#a3a9b8] font-mono tabular-nums">
+                        <span className="flex items-center gap-1.5">
+                          <Clock size={12} strokeWidth={1.5} className="text-[#7a8296]" />
                           {startLabel} – {endLabel}
                         </span>
-                        <span className="flex items-center gap-1 text-slate-300">
-                          <Route size={12} className="text-emerald-400" />
+                        <span className="flex items-center gap-1.5">
+                          <Route size={12} strokeWidth={1.5} className="text-[#7a8296]" />
                           {(t.distanceKm ?? 0).toFixed(2)} km
                         </span>
-                        <span>Driver: {t.driverId}</span>
+                        <span>Driver {t.driverId}</span>
                       </div>
                       {tripLogs.length > 0 && (
-                        <div className="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
+                        <div className="text-xs text-[#7a8296] pt-1.5 border-t border-[rgba(238,240,245,0.06)]">
                           Passengers:{' '}
-                          <span className="text-slate-200">
+                          <span className="text-[#a3a9b8]">
                             {tripLogs.map((l) => l.studentName || l.studentId).join(', ')}
                           </span>
                         </div>
@@ -319,20 +313,20 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                 })}
               </div>
             ) : (
-              <div className="py-5 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-lg">
-                No bus trips or passenger boarding records on {selectedDateKey}.
+              <div className="py-6 text-center text-xs text-[#7a8296] border border-dashed border-[rgba(238,240,245,0.1)] rounded-lg">
+                No bus trips or passenger boarding records on {selectedDateKey}
               </div>
             )}
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="ledger-controls">
             <div className="search-box">
-              <Search size={15} className="search-icon" />
+              <Search size={15} strokeWidth={1.5} className="search-icon" />
               <input
                 type="text"
-                placeholder="Search passenger, ID, bus..."
+                placeholder="Search ledger"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="search-input"
@@ -344,7 +338,7 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
               onClick={onExportCsv}
               title="Download CSV"
             >
-              <Download size={16} />
+              <Download size={15} strokeWidth={1.5} />
               <span>Export CSV</span>
             </button>
           </div>
@@ -353,48 +347,45 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
             <table className="ledger-table">
               <thead>
                 <tr>
-                  <th>Passenger Name</th>
+                  <th>Passenger name</th>
                   <th>Login ID</th>
                   <th>Bus ID</th>
-                  <th>Scanned At</th>
-                  <th>GPS Coordinates</th>
+                  <th>Scanned at</th>
+                  <th>Coordinates</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredLiveLogs.length > 0 ? (
                   filteredLiveLogs.map((log) => (
                     <tr key={log.id}>
-                      <td className="font-semibold text-slate-100">
-                        <span>{log.studentName || 'Passenger'}</span>
+                      <td>
+                        <span className="font-medium">{log.studentName || 'Passenger'}</span>
                         {log.unpaidOverride && (
-                          <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-[rgba(229,169,59,0.14)] text-[#e5a93b]">
                             Grace
                           </span>
                         )}
                       </td>
-                      <td className="text-slate-400 font-mono text-xs">{log.studentId}</td>
+                      <td className="text-[#a3a9b8] font-mono text-xs">{log.studentId}</td>
                       <td>
                         <span className="bus-pill">{log.busId}</span>
                       </td>
-                      <td className="text-slate-300 text-xs">
+                      <td className="text-[#a3a9b8] text-xs font-mono">
                         {log.scannedAt
                           ? new Date(log.scannedAt).toLocaleTimeString()
                           : 'Just now'}
                       </td>
-                      <td className="text-slate-400 font-mono text-xs">
+                      <td className="text-[#7a8296] font-mono text-xs">
                         {log.scanLat != null && log.scanLng != null
                           ? `${log.scanLat.toFixed(4)}, ${log.scanLng.toFixed(4)}`
-                          : 'Manual / Stop'}
+                          : 'Manual entry'}
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="empty-row">
-                      <div className="empty-state">
-                        <RefreshCw size={24} className="text-slate-500 animate-spin" />
-                        <span>Awaiting scan entries or no matching records found</span>
-                      </div>
+                    <td colSpan={5} className="py-10 text-center text-xs text-[#7a8296]">
+                      No matching attendance records
                     </td>
                   </tr>
                 )}

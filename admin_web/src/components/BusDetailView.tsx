@@ -41,15 +41,15 @@ interface BusDetailViewProps {
 
 const busPinIcon = new L.DivIcon({
   className: 'custom-bus-marker',
-  html: `<div style="background:#10b981;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #0f172a;box-shadow:0 4px 12px rgba(16,185,129,0.6);"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4C2.9 6 1.9 6.8 1.6 7.8l-1.4 5c-.1.4-.2.8-.2 1.2 0 .4.1.8.2 1.2.3 1.1.8 2.8.8 2.8h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></div>`,
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
+  html: `<div style="background:#10b981;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #0b0d14;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#06281e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4C2.9 6 1.9 6.8 1.6 7.8l-1.4 5c-.1.4-.2.8-.2 1.2 0 .4.1.8.2 1.2.3 1.1.8 2.8.8 2.8h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></div>`,
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
 });
 
 function stopMarkerIcon(order: number) {
   return new L.DivIcon({
     className: 'stop-pin-marker',
-    html: `<div style="background:#2563eb;color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;border:2px solid #fff;">${order}</div>`,
+    html: `<div style="background:#1a1e28;color:#eef0f5;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;border:1.5px solid #eef0f5;">${order}</div>`,
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   });
@@ -101,62 +101,68 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header Bar */}
-      <div className="flex items-center justify-between flex-wrap gap-3 p-4 rounded-2xl bg-slate-900 border border-slate-800">
+    <div className="space-y-5">
+      <div className="manager-header-strip">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="btn-secondary py-2 px-3 text-xs"
+            className="btn-secondary h-8 px-3 text-xs"
           >
-            <ArrowLeft size={15} />
-            <span>Back to Fleet</span>
+            <ArrowLeft size={15} strokeWidth={1.5} />
+            <span>Back</span>
           </button>
           <div className="bus-badge-icon">
-            <BusIcon size={20} className="text-emerald-400" />
+            <BusIcon size={18} strokeWidth={1.5} />
           </div>
           <div>
-            <h2 className="text-lg font-extrabold text-slate-100">
-              {bus.busId} — {bus.routeName}
+            <h2 className="text-lg font-medium text-[#eef0f5]">
+              <span className="font-mono">{bus.busId}</span> — {bus.routeName}
             </h2>
-            <p className="text-xs text-slate-400">
-              Destination: <strong className="text-emerald-300">{bus.destination || 'Not set'}</strong>{' '}
-              • Driver: <strong className="text-slate-200">{busDrivers[0]?.fullName || activeTrip?.driverId || 'Unassigned'}</strong>
+            <p className="text-xs text-[#7a8296]">
+              Destination: <span className="text-[#a3a9b8]">{bus.destination || 'Not set'}</span> •{' '}
+              Driver:{' '}
+              <span className="text-[#a3a9b8]">
+                {busDrivers[0]?.fullName || activeTrip?.driverId || 'Unassigned'}
+              </span>
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-slate-200">
-            Occupancy: <span className="text-emerald-400">{boardedCount} / {capacity} seats</span>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="px-3 h-8 rounded-lg bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] flex items-center text-xs font-mono tabular-nums text-[#eef0f5]">
+            {boardedCount} / {capacity} seats
           </div>
           <span
-            className={`status-pill ${
-              activeTrip ? (activeTrip.status === 'sos' ? 'status-pill-sos' : 'status-pill-active') : 'status-pill-idle'
+            className={`status-tag ${
+              activeTrip
+                ? activeTrip.status === 'sos'
+                  ? 'status-tag-sos'
+                  : 'status-tag-active'
+                : 'status-tag-idle'
             }`}
           >
-            {activeTrip ? (activeTrip.status === 'sos' ? 'SOS ALERT' : 'ACTIVE TRIP') : 'IDLE'}
+            {activeTrip ? (activeTrip.status === 'sos' ? 'SOS active' : 'Active') : 'Idle'}
           </span>
         </div>
       </div>
 
       {/* Bus-Wise Temporary Unpaid Boarding Override Control */}
-      <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="p-4 rounded-xl bg-[#11141c] border border-[rgba(238,240,245,0.08)] flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-3">
           {overrideActive ? (
-            <ShieldCheck size={20} className="text-amber-400 shrink-0" />
+            <ShieldCheck size={18} strokeWidth={1.5} className="text-[#e5a93b] shrink-0" />
           ) : (
-            <ShieldOff size={20} className="text-slate-400 shrink-0" />
+            <ShieldOff size={18} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
           )}
           <div>
-            <div className="text-sm font-bold text-slate-100">
-              Allow Unpaid Boarding ({bus.busId})
+            <div className="text-sm font-medium text-[#eef0f5]">
+              Allow unpaid boarding ({bus.busId})
             </div>
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-[#7a8296]">
               {overrideActive
-                ? `Temporary grace active until ${new Date(bus.allowUnpaidUntil!).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}. Unpaid passengers on ${bus.busId} can scan & board.`
-                : `Strict fee verification active — unpaid/expired passengers on ${bus.busId} cannot scan QR to board.`}
+                ? `Temporary grace active until ${new Date(bus.allowUnpaidUntil!).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                : 'Strict fee verification active; unpaid passes cannot scan QR to board'}
             </div>
           </div>
         </div>
@@ -165,39 +171,38 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
           <button
             type="button"
             onClick={() => enableOverrideForDays(1)}
-            className="btn-secondary text-xs py-1.5 px-3 border-amber-500/40 text-amber-300"
+            className="btn-secondary h-8 px-3 text-xs"
           >
-            Allow Today
+            Allow today
           </button>
           <button
             type="button"
             onClick={() => enableOverrideForDays(3)}
-            className="btn-secondary text-xs py-1.5 px-3 border-amber-500/40 text-amber-300"
+            className="btn-secondary h-8 px-3 text-xs"
           >
-            Allow 3 Days
+            Allow 3 days
           </button>
           {overrideActive && (
             <button
               type="button"
               onClick={() => onSetAllowUnpaidUntil(bus.busId, null)}
-              className="btn-secondary text-xs py-1.5 px-3 text-red-300 border-red-500/40"
+              className="btn-danger-outline"
             >
-              Disable Grace
+              Disable grace
             </button>
           )}
         </div>
       </div>
 
-      {/* Map + Stops Split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="dashboard-panel">
           <div className="panel-header">
             <div className="panel-title-group">
-              <MapPin size={17} className="text-emerald-400" />
-              <h3 className="panel-title">Single-Bus Route &amp; Live Tracking</h3>
+              <MapPin size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
+              <h3 className="panel-title">Single-bus route and live map</h3>
             </div>
           </div>
-          <div className="rounded-xl overflow-hidden border border-slate-800 h-80">
+          <div className="rounded-lg overflow-hidden border border-[rgba(238,240,245,0.08)] h-80">
             <MapContainer center={mapCenter} zoom={14} scrollWheelZoom={true} className="h-full w-full">
               <TileLayer
                 attribution="&copy; OpenStreetMap"
@@ -213,14 +218,14 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                   icon={stopMarkerIcon(idx + 1)}
                 >
                   <Popup>
-                    Stop #{idx + 1}: {stop.name}
+                    Stop {idx + 1}: {stop.name}
                   </Popup>
                 </Marker>
               ))}
               {location && (
                 <Marker position={[location.lat, location.lng]} icon={busPinIcon}>
                   <Popup>
-                    {bus.busId} • {(location.speed ?? 0).toFixed(0)} km/h • Boarded: {boardedCount}/{capacity}
+                    {bus.busId} • {(location.speed ?? 0).toFixed(0)} km/h • {boardedCount}/{capacity} seats
                   </Popup>
                 </Marker>
               )}
@@ -231,10 +236,10 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
         <div className="dashboard-panel">
           <div className="panel-header">
             <div className="panel-title-group">
-              <Route size={17} className="text-emerald-400" />
+              <Route size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
               <h3 className="panel-title">
-                Route Stops ({stops.length}){' '}
-                {location?.tripDirection === 'to_home' ? '(Reversed: To Home)' : '(To Campus)'}
+                Route stops ({stops.length}){' '}
+                {location?.tripDirection === 'to_home' ? '— Reversed for return' : ''}
               </h3>
             </div>
           </div>
@@ -243,39 +248,38 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
               {stops.map((s, i) => (
                 <div
                   key={`${s.order}-${i}`}
-                  className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 flex items-center justify-between text-xs"
+                  className="p-3 rounded-lg bg-[#161a24] border border-[rgba(238,240,245,0.06)] flex items-center justify-between text-xs"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center">
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 h-6 rounded-md bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] text-[#eef0f5] font-mono font-medium flex items-center justify-center">
                       {i + 1}
                     </span>
-                    <span className="font-semibold text-slate-100">{s.name}</span>
+                    <span className="font-medium text-[#eef0f5]">{s.name}</span>
                   </div>
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-xs text-[#7a8296]">
                     {s.lat.toFixed(4)}, {s.lng.toFixed(4)}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-xs text-slate-400 py-8 text-center">
-              No route stops configured yet. Click Edit on this bus to drop stops on the map.
+            <div className="text-xs text-[#7a8296] py-8 text-center">
+              No route stops configured; edit this bus to drop stops on the map
             </div>
           )}
         </div>
       </div>
 
-      {/* Assigned Passengers Roster + Manual Boarding */}
       <div className="dashboard-panel">
         <div className="panel-header">
           <div className="panel-title-group">
-            <Users size={17} className="text-emerald-400" />
+            <Users size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
             <h3 className="panel-title">
-              Assigned Passengers ({busPassengers.length})
+              Assigned passengers ({busPassengers.length})
             </h3>
           </div>
-          <span className="text-xs text-slate-400">
-            Admin-only passenger roster • Manual board available when trip is active
+          <span className="text-xs text-[#7a8296]">
+            Manual boarding unlocks when a trip is active
           </span>
         </div>
 
@@ -283,12 +287,12 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
           <table className="ledger-table">
             <thead>
               <tr>
-                <th>Passenger Name</th>
+                <th>Passenger name</th>
                 <th>Login ID</th>
                 <th>Phone</th>
-                <th>Fee Status</th>
-                <th>Valid Until</th>
-                <th style={{ textAlign: 'right' }}>Active Trip Boarding</th>
+                <th>Fee status</th>
+                <th>Valid until</th>
+                <th style={{ textAlign: 'right' }}>Active trip boarding</th>
               </tr>
             </thead>
             <tbody>
@@ -298,40 +302,40 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                   const alreadyBoarded = boardedIdsInActiveTrip.has(p.loginId);
                   return (
                     <tr key={p.userId}>
-                      <td className="font-semibold text-slate-100">{p.fullName}</td>
-                      <td className="font-mono text-xs text-slate-300">{p.loginId}</td>
-                      <td className="text-xs text-slate-400">{p.phone || '—'}</td>
+                      <td className="font-medium">{p.fullName}</td>
+                      <td className="font-mono text-xs text-[#a3a9b8]">{p.loginId}</td>
+                      <td className="font-mono text-xs text-[#7a8296]">{p.phone || '—'}</td>
                       <td>
                         <span
-                          className={`text-[11px] font-bold px-2 py-0.5 rounded ${
+                          className={`text-xs font-medium px-2 py-0.5 rounded-md ${
                             feeOk
-                              ? 'bg-emerald-500/15 text-emerald-300'
+                              ? 'bg-[rgba(76,195,138,0.12)] text-[#4cc38a]'
                               : overrideActive
-                              ? 'bg-amber-500/15 text-amber-300'
-                              : 'bg-red-500/15 text-red-300'
+                              ? 'bg-[rgba(229,169,59,0.12)] text-[#e5a93b]'
+                              : 'bg-[rgba(229,72,77,0.12)] text-[#e5484d]'
                           }`}
                         >
-                          {feeOk ? 'Paid' : overrideActive ? 'Grace Approved' : 'Pending / Expired'}
+                          {feeOk ? 'Paid' : overrideActive ? 'Grace approved' : 'Pending or expired'}
                         </span>
                       </td>
-                      <td className="text-xs font-mono text-slate-400">
+                      <td className="text-xs font-mono text-[#7a8296]">
                         {p.feeValidUntil ? p.feeValidUntil.slice(0, 10) : 'No expiry'}
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         {!activeTrip ? (
-                          <span className="text-xs text-slate-500">No active trip</span>
+                          <span className="text-xs text-[#7a8296]">No active trip</span>
                         ) : alreadyBoarded ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400">
-                            <CheckCircle size={13} /> Boarded
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4cc38a]">
+                            <CheckCircle size={14} strokeWidth={1.5} /> Boarded
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => onManualBoardPassenger(bus.busId, activeTrip.id, p)}
-                            className="btn-secondary text-[11px] py-1 px-2.5"
+                            className="btn-secondary h-8 px-2.5 text-xs"
                           >
-                            <UserCheck size={12} className="text-emerald-400" />
-                            <span>Mark Boarded</span>
+                            <UserCheck size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                            <span>Mark boarded</span>
                           </button>
                         )}
                       </td>
@@ -340,8 +344,8 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="text-center py-6 text-xs text-slate-400">
-                    No passengers assigned to {bus.busId}.
+                  <td colSpan={6} className="text-center py-8 text-xs text-[#7a8296]">
+                    No passengers assigned to {bus.busId}
                   </td>
                 </tr>
               )}
@@ -350,12 +354,11 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
         </div>
       </div>
 
-      {/* Bus Trip History */}
       <div className="dashboard-panel">
         <div className="panel-header">
           <div className="panel-title-group">
-            <Clock size={17} className="text-emerald-400" />
-            <h3 className="panel-title">Historical Trips &amp; Distance Covered ({busTrips.length})</h3>
+            <Clock size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
+            <h3 className="panel-title">Historical trips and distance ({busTrips.length})</h3>
           </div>
         </div>
         <div className="table-responsive">
@@ -364,9 +367,9 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
               <tr>
                 <th>Direction</th>
                 <th>Driver</th>
-                <th>Start Time</th>
-                <th>Stop Time</th>
-                <th>Distance Covered</th>
+                <th>Start time</th>
+                <th>Stop time</th>
+                <th>Distance</th>
                 <th>Boarded</th>
                 <th>Status</th>
               </tr>
@@ -377,30 +380,30 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                   const count = attendanceLogs.filter((l) => l.tripId === t.id).length;
                   return (
                     <tr key={t.id}>
-                      <td className="font-semibold text-slate-200">
-                        {t.tripDirection === 'to_home' ? 'To Home' : 'To Campus'}
+                      <td className="font-medium">
+                        {t.tripDirection === 'to_home' ? 'To home' : 'To campus'}
                       </td>
-                      <td className="text-xs text-slate-300">{t.driverId}</td>
-                      <td className="text-xs text-slate-300">
+                      <td className="text-xs font-mono text-[#a3a9b8]">{t.driverId}</td>
+                      <td className="text-xs font-mono text-[#a3a9b8]">
                         {t.startedAt ? new Date(t.startedAt).toLocaleString() : '—'}
                       </td>
-                      <td className="text-xs text-slate-300">
+                      <td className="text-xs font-mono text-[#a3a9b8]">
                         {t.endedAt ? new Date(t.endedAt).toLocaleString() : 'Active'}
                       </td>
-                      <td className="font-mono text-xs text-emerald-300 font-bold">
+                      <td className="font-mono text-xs text-[#4cc38a]">
                         {(t.distanceKm ?? 0).toFixed(2)} km
                       </td>
-                      <td className="text-xs text-slate-200">{count}</td>
+                      <td className="font-mono text-xs">{count}</td>
                       <td>
-                        <span className="bus-pill">{t.status.toUpperCase()}</span>
+                        <span className="status-tag status-tag-idle">{t.status}</span>
                       </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={7} className="text-center py-6 text-xs text-slate-400">
-                    No trip records for {bus.busId} yet.
+                  <td colSpan={7} className="text-center py-8 text-xs text-[#7a8296]">
+                    No trips recorded for {bus.busId}
                   </td>
                 </tr>
               )}

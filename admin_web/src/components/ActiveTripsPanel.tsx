@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import type { Schema } from '../../amplify/data/resource';
-import { Radio, Square, Navigation, Clock, User, MapPin, ArrowUpRight } from 'lucide-react';
+import { Square, Navigation, Clock, User, MapPin, ArrowUpRight } from 'lucide-react';
 
 type TripType = Schema['Trip']['type'];
 type BusLocationType = Schema['BusLocation']['type'];
@@ -34,12 +34,9 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
   if (activeTrips.length === 0) {
     return (
       <div className="active-trips-banner-empty">
-        <div className="empty-indicator">
-          <span className="idle-dot" />
-          <span>
-            No active bus trips currently broadcasting. Drivers start trips via the
-            VahanSync Mobile App.
-          </span>
+        <div className="flex items-center gap-2.5">
+          <span className="w-2 h-2 rounded-full bg-[#7a8296]" />
+          <span>No active bus trips broadcasting telemetry right now</span>
         </div>
       </div>
     );
@@ -47,15 +44,15 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
 
   return (
     <section className="active-trips-section">
-      <div className="section-header-compact">
-        <div className="flex items-center gap-2">
-          <Radio size={16} className="text-emerald-400 animate-pulse" />
-          <h3 className="section-title-compact">
-            Active Trips on Road ({activeTrips.length})
-          </h3>
+      <div className="panel-header">
+        <div className="flex items-center gap-2.5">
+          <span className="live-dot" />
+          <h2 className="panel-title">
+            Active trips on road ({activeTrips.length})
+          </h2>
         </div>
-        <span className="text-xs text-slate-400">
-          Real-time GPS telemetry broadcasting to campus
+        <span className="text-xs text-[#7a8296]">
+          Live telemetry from driver consoles
         </span>
       </div>
 
@@ -77,33 +74,36 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
             >
               <div className="trip-card-header">
                 <div className="trip-bus-tag">
-                  <span className="font-bold text-slate-100">{trip.busId}</span>
+                  <span className="font-medium text-sm text-[#eef0f5] font-mono">
+                    {trip.busId}
+                  </span>
                   <span
-                    className={`status-pill ${
-                      isSos ? 'status-pill-sos' : 'status-pill-active'
+                    className={`status-tag ${
+                      isSos ? 'status-tag-sos' : 'status-tag-active'
                     }`}
                   >
-                    {isSos ? 'SOS ALERT' : 'ON ROAD'}
+                    {isSos ? 'SOS active' : 'On road'}
                   </span>
                   {trip.tripDirection && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                      {trip.tripDirection === 'to_home' ? 'To Home' : 'To Campus'}
+                    <span className="text-xs px-2 py-0.5 rounded-md bg-[#1a1e28] text-[#a3a9b8] border border-[rgba(238,240,245,0.08)]">
+                      {trip.tripDirection === 'to_home' ? 'To home' : 'To campus'}
                     </span>
                   )}
                 </div>
+
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button
                     type="button"
-                    className="btn-secondary text-[11px] py-1 px-2"
-                    title={`Open full Bus Detail view for ${trip.busId}`}
+                    className="btn-secondary h-8 px-2.5 text-xs"
+                    title={`Open details for ${trip.busId}`}
                     onClick={() => onInspectBus(trip.busId)}
                   >
-                    <ArrowUpRight size={12} className="text-sky-400" />
+                    <ArrowUpRight size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
                     <span>Details</span>
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary text-[11px] py-1 px-2"
+                    className="btn-secondary h-8 px-2.5 text-xs"
                     title="Set or change destination for this trip"
                     onClick={() => {
                       const next = window.prompt(
@@ -115,71 +115,65 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
                       }
                     }}
                   >
-                    <MapPin size={12} className="text-emerald-400" />
-                    <span>Set Dest</span>
+                    <MapPin size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                    <span>Set dest</span>
                   </button>
                   <button
                     type="button"
-                    className="btn-force-end"
+                    className="btn-danger-outline"
                     title="Force stop this trip from admin console"
                     onClick={() => {
                       if (
                         window.confirm(
-                          `Are you sure you want to force end the active trip for ${trip.busId}?`,
+                          `Force end the active trip for ${trip.busId}?`,
                         )
                       ) {
                         onForceEndTrip(trip.id, trip.busId);
                       }
                     }}
                   >
-                    <Square size={13} fill="currentColor" />
-                    <span>Force End Trip</span>
+                    <Square size={12} strokeWidth={1.5} />
+                    <span>End trip</span>
                   </button>
                 </div>
               </div>
 
-              <div className="trip-card-route text-slate-300">
-                {matchingBus?.routeName || 'Campus Transit Route'}
+              <div className="text-sm text-[#a3a9b8]">
+                {matchingBus?.routeName || 'Campus transit route'}
               </div>
 
               <div className="trip-card-meta">
                 <div className="meta-item">
-                  <MapPin size={13} className="text-emerald-400" />
+                  <MapPin size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
                   <span>
-                    Dest:{' '}
-                    <strong className="text-emerald-300">
-                      {currentDestination}
-                    </strong>
+                    Destination: <span className="text-[#eef0f5]">{currentDestination}</span>
                   </span>
                 </div>
                 <div className="meta-item">
-                  <User size={13} className="text-slate-400" />
+                  <User size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
                   <span>
-                    Driver:{' '}
-                    <strong className="text-slate-200">{trip.driverId}</strong>
+                    Driver: <span className="text-[#eef0f5] font-mono">{trip.driverId}</span>
                   </span>
                 </div>
                 <div className="meta-item">
-                  <Clock size={13} className="text-slate-400" />
+                  <Clock size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
                   <span>
-                    Started:{' '}
+                    Started{' '}
                     {trip.startedAt
                       ? new Date(trip.startedAt).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
                         })
-                      : 'Recently'}
+                      : 'recently'}
                   </span>
                 </div>
                 {location && (
                   <div className="meta-item">
-                    <Navigation size={13} className="text-emerald-400" />
-                    <span>
-                      Speed:{' '}
-                      <strong className="text-emerald-400">
-                        {(location.speed ?? 0).toFixed(1)} km/h
-                      </strong>{' '}
-                      • {location.boardedCount ?? 0} on board
+                    <Navigation size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
+                    <span className="font-mono text-xs text-[#a3a9b8]">
+                      {(location.lat ?? 0).toFixed(4)}, {(location.lng ?? 0).toFixed(4)} •{' '}
+                      {(location.speed ?? 0).toFixed(0)} km/h • {location.boardedCount ?? 0}{' '}
+                      boarded
                     </span>
                   </div>
                 )}

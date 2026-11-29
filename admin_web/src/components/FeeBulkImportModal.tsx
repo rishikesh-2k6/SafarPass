@@ -318,68 +318,66 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
       <div className="modal-card" style={{ maxWidth: '760px' }}>
         <div className="modal-header">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet size={20} className="text-emerald-400" />
-            <h3 className="modal-title">Automated Fee Import (CSV &amp; Excel)</h3>
+            <FileSpreadsheet size={18} strokeWidth={1.5} className="text-[#10b981]" />
+            <h3 className="modal-title">Automated fee import (CSV &amp; Excel)</h3>
           </div>
-          <button type="button" className="modal-close-btn" onClick={onClose}>
-            <X size={20} />
+          <button type="button" className="modal-close-btn" onClick={onClose} title="Close">
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 
         <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-          {/* Format Requirements Note + Sample Table */}
-          <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700 space-y-2.5">
-            <div className="text-xs font-semibold text-emerald-300">
-              File Format Note: Upload a <code>.csv</code> or <code>.xlsx</code> file containing the
-              columns shown below. Existing passengers keep their accounts while updating Fee Status
-              &amp; Valid Until; new passengers are added using the first 6 digits of their Phone as
-              their initial PIN.
-            </div>
-            <div className="overflow-x-auto">
+          <div className="p-4 rounded-[12px] bg-[#161a24] border border-[rgba(238,240,245,0.08)] space-y-3">
+            <p className="text-[12px] text-[#a3a9b8] leading-relaxed">
+              Upload a <code className="font-mono text-[#eef0f5]">.csv</code> or{' '}
+              <code className="font-mono text-[#eef0f5]">.xlsx</code> file with the columns below.
+              Existing passengers keep their accounts while updating fee status and validity date;
+              new passengers receive an initial PIN from the first 6 digits of their phone number.
+            </p>
+            <div className="overflow-x-auto rounded-[8px] border border-[rgba(238,240,245,0.08)]">
               <table className="w-full text-[11px] text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-950 text-slate-300">
-                    <th className="p-2 border border-slate-800">Login ID</th>
-                    <th className="p-2 border border-slate-800">Full Name</th>
-                    <th className="p-2 border border-slate-800">Phone</th>
-                    <th className="p-2 border border-slate-800">Assigned Bus</th>
-                    <th className="p-2 border border-slate-800">Fee Status</th>
-                    <th className="p-2 border border-slate-800">Valid Until</th>
-                    <th className="p-2 border border-slate-800">Receipt No</th>
+                  <tr className="bg-[#11141c] text-[#7a8296] font-medium">
+                    <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Login ID</th>
+                    <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Full name</th>
+                    <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Phone</th>
+                    <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Assigned bus</th>
+                    <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Fee status</th>
+                    <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Valid until</th>
+                    <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Receipt no</th>
                   </tr>
                 </thead>
-                <tbody className="text-slate-300 font-mono">
+                <tbody className="text-[#eef0f5] font-mono tabular-nums bg-[#0b0d14]">
                   <tr>
-                    <td className="p-2 border border-slate-800">AIE24141</td>
-                    <td className="p-2 border border-slate-800">Jaya</td>
-                    <td className="p-2 border border-slate-800">9876543210</td>
-                    <td className="p-2 border border-slate-800">BUS_01</td>
-                    <td className="p-2 border border-slate-800 text-emerald-400">PAID</td>
-                    <td className="p-2 border border-slate-800">2027-05-31</td>
-                    <td className="p-2 border border-slate-800">REC-104</td>
+                    <td className="p-2 border-b border-[rgba(238,240,245,0.06)]">AIE24141</td>
+                    <td className="p-2 border-b border-[rgba(238,240,245,0.06)] font-sans">Jaya</td>
+                    <td className="p-2 border-b border-[rgba(238,240,245,0.06)]">9876543210</td>
+                    <td className="p-2 border-b border-[rgba(238,240,245,0.06)]">BUS_01</td>
+                    <td className="p-2 border-b border-[rgba(238,240,245,0.06)] text-[#4cc38a]">PAID</td>
+                    <td className="p-2 border-b border-[rgba(238,240,245,0.06)]">2027-05-31</td>
+                    <td className="p-2 border-b border-[rgba(238,240,245,0.06)]">REC-104</td>
                   </tr>
                   <tr>
-                    <td className="p-2 border border-slate-800">student_02</td>
-                    <td className="p-2 border border-slate-800">Sneha Reddy</td>
-                    <td className="p-2 border border-slate-800">9123456789</td>
-                    <td className="p-2 border border-slate-800">BUS_01</td>
-                    <td className="p-2 border border-slate-800 text-amber-400">UNPAID</td>
-                    <td className="p-2 border border-slate-800"></td>
-                    <td className="p-2 border border-slate-800"></td>
+                    <td className="p-2">student_02</td>
+                    <td className="p-2 font-sans">Sneha Reddy</td>
+                    <td className="p-2">9123456789</td>
+                    <td className="p-2">BUS_01</td>
+                    <td className="p-2 text-[#e5a93b]">UNPAID</td>
+                    <td className="p-2" />
+                    <td className="p-2" />
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
 
-          {/* File Input */}
-          <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-slate-700 rounded-xl bg-slate-950/60 hover:border-emerald-500/60 cursor-pointer transition-colors">
-            <Upload size={24} className="text-emerald-400 mb-2" />
-            <span className="text-sm font-semibold text-slate-200">
-              {fileName ? `Selected: ${fileName}` : 'Choose .CSV or .XLSX Fee File'}
+          <label className="flex flex-col items-center justify-center p-5 border border-dashed border-[rgba(238,240,245,0.16)] rounded-[12px] bg-[#161a24] hover:border-[#10b981]/60 cursor-pointer transition-colors">
+            <Upload size={20} strokeWidth={1.5} className="text-[#10b981] mb-2" />
+            <span className="text-[13px] font-medium text-[#eef0f5]">
+              {fileName ? `Selected: ${fileName}` : 'Choose .csv or .xlsx fee file'}
             </span>
-            <span className="text-[11px] text-slate-400 mt-1">
-              Non-destructive sync: unlisted existing passengers remain unchanged
+            <span className="text-[12px] text-[#7a8296] mt-1">
+              Non-destructive sync — unlisted passengers remain unchanged
             </span>
             <input
               type="file"
@@ -389,52 +387,55 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
             />
           </label>
 
-          {/* Dry-Run Summary */}
           {rows.length > 0 && (
             <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-semibold">
-                  {updateCount} Existing Updates
+              <div className="flex flex-wrap items-center gap-2 text-[12px] tabular-nums">
+                <span className="px-2.5 py-1 rounded-[6px] bg-[#1a1e28] text-[#eef0f5] border border-[rgba(238,240,245,0.1)] font-medium">
+                  {updateCount} existing updates
                 </span>
-                <span className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">
-                  {createCount} New Passengers
+                <span className="px-2.5 py-1 rounded-[6px] bg-[#4cc38a]/12 text-[#4cc38a] border border-[#4cc38a]/25 font-medium">
+                  {createCount} new passengers
                 </span>
                 {invalidCount > 0 && (
-                  <span className="px-2.5 py-1 rounded bg-red-500/15 text-red-300 border border-red-500/30 font-semibold">
-                    {invalidCount} Skipped
+                  <span className="px-2.5 py-1 rounded-[6px] bg-[#e5484d]/12 text-[#e5484d] border border-[#e5484d]/25 font-medium">
+                    {invalidCount} skipped
                   </span>
                 )}
               </div>
 
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-800">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-900 text-slate-400 sticky top-0">
+              <div className="max-h-48 overflow-y-auto rounded-[10px] border border-[rgba(238,240,245,0.08)]">
+                <table className="w-full text-[12px] text-left border-collapse">
+                  <thead className="bg-[#11141c] text-[#7a8296] font-medium sticky top-0">
                     <tr>
-                      <th className="p-2">Action</th>
-                      <th className="p-2">Login ID</th>
-                      <th className="p-2">Name</th>
-                      <th className="p-2">Bus</th>
-                      <th className="p-2">Fee</th>
-                      <th className="p-2">Valid Until</th>
+                      <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Action</th>
+                      <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Login ID</th>
+                      <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Name</th>
+                      <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Bus</th>
+                      <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Fee</th>
+                      <th className="p-2 border-b border-[rgba(238,240,245,0.08)]">Valid until</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800">
+                  <tbody className="divide-y divide-[rgba(238,240,245,0.06)] bg-[#0b0d14]">
                     {rows.slice(0, 60).map((r, i) => (
-                      <tr key={`${r.loginId}-${i}`} className="bg-slate-950/60">
-                        <td className="p-2 font-semibold">
+                      <tr key={`${r.loginId}-${i}`}>
+                        <td className="p-2 font-medium text-[11px]">
                           {r.action === 'update' ? (
-                            <span className="text-blue-400">UPDATE</span>
+                            <span className="text-[#a3a9b8]">Update</span>
                           ) : r.action === 'create' ? (
-                            <span className="text-emerald-400">NEW (PIN: {r.resolvedPin})</span>
+                            <span className="text-[#4cc38a] font-mono tabular-nums">
+                              New · PIN {r.resolvedPin}
+                            </span>
                           ) : (
-                            <span className="text-red-400">{r.error || 'SKIP'}</span>
+                            <span className="text-[#e5484d]">{r.error || 'Skip'}</span>
                           )}
                         </td>
-                        <td className="p-2 font-mono">{r.loginId}</td>
-                        <td className="p-2">{r.fullName || '—'}</td>
-                        <td className="p-2">{r.assignedBusId}</td>
-                        <td className="p-2">{r.feePaid ? 'Paid' : 'Unpaid'}</td>
-                        <td className="p-2 font-mono text-[11px]">
+                        <td className="p-2 font-mono text-[12px] text-[#eef0f5]">{r.loginId}</td>
+                        <td className="p-2 text-[#eef0f5]">{r.fullName || '—'}</td>
+                        <td className="p-2 font-mono text-[12px] text-[#a3a9b8]">
+                          {r.assignedBusId}
+                        </td>
+                        <td className="p-2 text-[#a3a9b8]">{r.feePaid ? 'Paid' : 'Unpaid'}</td>
+                        <td className="p-2 font-mono text-[11px] tabular-nums text-[#7a8296]">
                           {r.feeValidUntil ? r.feeValidUntil.slice(0, 10) : '—'}
                         </td>
                       </tr>
@@ -446,29 +447,29 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
           )}
 
           {createdCredentials.length > 0 && (
-            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3">
-              <div className="text-xs text-emerald-200 flex items-center gap-2">
-                <CheckCircle size={16} className="text-emerald-400 shrink-0" />
+            <div className="p-3.5 rounded-[10px] bg-[#4cc38a]/10 border border-[#4cc38a]/25 flex items-center justify-between gap-3">
+              <div className="text-[12px] text-[#eef0f5] flex items-center gap-2">
+                <CheckCircle size={16} strokeWidth={1.5} className="text-[#4cc38a] shrink-0" />
                 <span>
-                  Created <strong>{createdCredentials.length}</strong> new passengers with initial
-                  PINs (first 6 digits of phone). Download their initial credentials now.
+                  Created <strong className="font-medium tabular-nums">{createdCredentials.length}</strong>{' '}
+                  new passengers with initial PINs from the first 6 digits of their phone.
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleDownloadNewCreds}
-                className="btn-primary text-xs py-1.5 px-3 shrink-0"
+                className="btn-primary h-[32px] text-[12px] px-3 shrink-0"
               >
-                <Download size={14} />
+                <Download size={14} strokeWidth={1.5} />
                 <span>Download PINs CSV</span>
               </button>
             </div>
           )}
 
           {invalidCount > 0 && rows.length > 0 && (
-            <div className="text-xs text-amber-300 flex items-center gap-1.5">
-              <AlertTriangle size={14} />
-              <span>Skipped rows had missing Login ID or missing Full Name for new records.</span>
+            <div className="text-[12px] text-[#e5a93b] flex items-center gap-1.5">
+              <AlertTriangle size={14} strokeWidth={1.5} />
+              <span>Skipped rows had a missing login ID or missing full name.</span>
             </div>
           )}
 
@@ -483,8 +484,8 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
               className="btn-primary"
             >
               {isApplying
-                ? 'Syncing to DynamoDB...'
-                : `Apply Fee Update (${validRows.length} rows)`}
+                ? 'Syncing'
+                : `Apply fee update (${validRows.length} rows)`}
             </button>
           </div>
         </div>

@@ -11,6 +11,7 @@ import {
   MapPin,
   Users,
   ShieldAlert,
+  ArrowUpRight,
 } from 'lucide-react';
 
 type TripType = Schema['Trip']['type'];
@@ -59,20 +60,19 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Disaster-Style Emergency Buzzer Broadcast Box */}
-      <section className="p-5 rounded-2xl bg-slate-900 border border-red-500/30 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2.5 rounded-xl bg-red-500/15 text-red-400">
-            <Volume2 size={22} />
+    <div className="space-y-5">
+      <section className="dashboard-panel" style={{ borderColor: 'rgba(229, 72, 77, 0.28)' }}>
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-[8px] bg-[#e5484d]/12 border border-[#e5484d]/25 flex items-center justify-center text-[#e5484d] shrink-0">
+            <Volume2 size={18} strokeWidth={1.5} />
           </div>
           <div>
-            <h2 className="text-lg font-extrabold text-slate-100">
-              Emergency Buzzer Alert Broadcast (Driver &amp; Passengers)
+            <h2 className="text-[16px] font-medium text-[#eef0f5]">
+              Emergency buzzer broadcast (driver &amp; passengers)
             </h2>
-            <p className="text-xs text-slate-400">
-              Triggers an instant disaster-style emergency siren &amp; alert banner on both the
-              Driver and boarded/assigned Passenger apps for the selected bus (Parents excluded).
+            <p className="text-[13px] text-[#7a8296] mt-0.5">
+              Triggers an emergency siren and alert banner on both the driver and passenger apps for
+              the selected bus. Parents are excluded.
             </p>
           </div>
         </div>
@@ -81,7 +81,7 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
           <select
             value={selectedBusId}
             onChange={(e) => setSelectedBusId(e.target.value)}
-            className="modal-select"
+            className="filter-select h-[36px]"
           >
             {buses.map((b) => (
               <option key={b.busId} value={b.busId}>
@@ -94,8 +94,8 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
             type="text"
             value={customMessage}
             onChange={(e) => setCustomMessage(e.target.value)}
-            placeholder="Optional emergency alert message..."
-            className="md:col-span-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100"
+            placeholder="Optional emergency alert message"
+            className="md:col-span-2 h-[36px] px-3 rounded-[8px] bg-[#0b0d14] border border-[rgba(238,240,245,0.1)] text-[13px] text-[#eef0f5] placeholder-[#7a8296] focus:border-[#10b981] outline-none"
           />
           <button
             type="button"
@@ -108,20 +108,21 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
               );
               handleBroadcastBuzzer(selectedBusId, activeForBus?.id);
             }}
-            className="btn-force-end justify-center py-2.5"
+            className="btn-danger-outline justify-center h-[36px]"
           >
-            <Volume2 size={16} />
-            <span>{isSending ? 'Broadcasting...' : 'Sound Alert Buzzer'}</span>
+            <Volume2 size={15} strokeWidth={1.5} />
+            <span>{isSending ? 'Broadcasting' : 'Sound alert buzzer'}</span>
           </button>
         </div>
       </section>
 
-      {/* Active SOS Incidents */}
       <section className="dashboard-panel">
         <div className="panel-header">
           <div className="panel-title-group">
-            <ShieldAlert size={19} className="text-red-400" />
-            <h2 className="panel-title">Active SOS Emergencies ({activeSosTrips.length})</h2>
+            <ShieldAlert size={16} strokeWidth={1.5} className="text-[#e5484d]" />
+            <h2 className="panel-title">
+              Active SOS alerts <span className="font-mono text-[#7a8296] text-[13px] tabular-nums">({activeSosTrips.length})</span>
+            </h2>
           </div>
         </div>
 
@@ -134,77 +135,74 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
               return (
                 <div
                   key={trip.id}
-                  className="p-4 rounded-xl bg-red-950/30 border border-red-500/50 space-y-3"
+                  className="p-4 rounded-[12px] bg-[#161a24] border border-[rgba(229,72,77,0.38)] space-y-3"
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                      <AlertTriangle size={18} className="text-red-400 animate-pulse" />
-                      <span className="font-extrabold text-slate-100">{trip.busId}</span>
-                      <span className="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[11px] font-bold">
+                      <AlertTriangle size={16} strokeWidth={1.5} className="text-[#e5484d]" />
+                      <span className="font-mono font-medium text-[#eef0f5]">{trip.busId}</span>
+                      <span className="status-tag status-tag-sos">
                         {formatSosCategoryLabel(trip.sosCategory)}
                       </span>
                     </div>
-                    <span className="text-[11px] font-semibold text-amber-300">
+                    <span className="text-[12px] text-[#e5a93b]">
                       Source:{' '}
                       {trip.sosTriggerSource === 'passengers_majority'
-                        ? '>50% Passengers'
+                        ? '>50% passengers'
                         : 'Driver'}
                     </span>
                   </div>
 
-                  <div className="text-xs text-slate-300 space-y-1">
-                    <div>
-                      Driver: <strong>{trip.driverId}</strong> • Boarded:{' '}
-                      <strong>{boardedCount} passengers</strong>
+                  <div className="text-[13px] text-[#a3a9b8] space-y-1.5">
+                    <div className="tabular-nums">
+                      Driver: <strong className="font-medium text-[#eef0f5]">{trip.driverId}</strong>
+                      <span className="mx-2 text-[#7a8296]">·</span>
+                      Boarded: <strong className="font-medium text-[#eef0f5]">{boardedCount}</strong>
                     </div>
                     {loc && (
                       <div className="flex items-center gap-2">
-                        <MapPin size={13} className="text-emerald-400" />
-                        <span className="font-mono">
+                        <MapPin size={14} strokeWidth={1.5} className="text-[#4cc38a]" />
+                        <span className="font-mono text-[12px] tabular-nums text-[#eef0f5]">
                           {loc.lat.toFixed(5)}, {loc.lng.toFixed(5)}
                         </span>
                         <a
                           href={`https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sky-400 underline"
+                          className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#10b981] hover:underline"
                         >
-                          Open Map ↗
+                          <span>Open map</span>
+                          <ArrowUpRight size={13} strokeWidth={1.5} />
                         </a>
                       </div>
                     )}
                     {reporters.length > 0 && (
-                      <div className="flex items-center gap-1.5 text-amber-200">
-                        <Users size={13} />
+                      <div className="flex items-center gap-1.5 text-[12px] text-[#e5a93b]">
+                        <Users size={14} strokeWidth={1.5} />
                         <span>
-                          Passenger SOS reports ({reporters.length}):{' '}
+                          Passenger reports (<span className="tabular-nums">{reporters.length}</span>):{' '}
                           {reporters.map((r) => r.fullName).join(', ')}
                         </span>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex items-center gap-2 pt-1 flex-wrap">
                     <button
                       type="button"
                       disabled={isSending}
-                      onClick={() =>
-                        handleBroadcastBuzzer(
-                          trip.busId,
-                          trip.id,
-                        )
-                      }
-                      className="btn-secondary text-xs py-1.5 px-3 border-amber-500/40 text-amber-300"
+                      onClick={() => handleBroadcastBuzzer(trip.busId, trip.id)}
+                      className="btn-secondary h-[32px] text-[12px] px-3"
                     >
-                      <Volume2 size={14} />
-                      <span>Alert Buzzer (Driver &amp; Passengers)</span>
+                      <Volume2 size={14} strokeWidth={1.5} />
+                      <span>Alert buzzer</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onResolveSos(trip.id, trip.busId)}
-                      className="btn-primary text-xs py-1.5 px-3"
+                      className="btn-primary h-[32px] text-[12px] px-3"
                     >
-                      <CheckCircle size={14} />
+                      <CheckCircle size={14} strokeWidth={1.5} />
                       <span>Resolve SOS</span>
                     </button>
                   </div>
@@ -213,18 +211,19 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
             })}
           </div>
         ) : (
-          <div className="py-8 text-center text-xs text-slate-400">
-            No active SOS alerts. All campus transit buses operating normally.
+          <div className="py-8 text-center text-[13px] text-[#7a8296]">
+            No active SOS alerts. All fleet units are operating normally.
           </div>
         )}
       </section>
 
-      {/* Historical SOS Log */}
       <section className="dashboard-panel">
         <div className="panel-header">
           <div className="panel-title-group">
-            <AlertTriangle size={17} className="text-slate-400" />
-            <h3 className="panel-title">Recent SOS &amp; Alert History ({historicalSosTrips.length})</h3>
+            <AlertTriangle size={16} strokeWidth={1.5} className="text-[#7a8296]" />
+            <h3 className="panel-title">
+              Recent SOS history <span className="font-mono text-[#7a8296] text-[13px] tabular-nums">({historicalSosTrips.length})</span>
+            </h3>
           </div>
         </div>
         <div className="table-responsive">
@@ -233,9 +232,9 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
               <tr>
                 <th>Bus ID</th>
                 <th>Category</th>
-                <th>Trigger Source</th>
-                <th>Passenger Reports</th>
-                <th>Started At</th>
+                <th>Trigger source</th>
+                <th>Passenger reports</th>
+                <th>Started at</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -248,27 +247,29 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
                       <td>
                         <span className="bus-pill">{t.busId}</span>
                       </td>
-                      <td className="font-semibold text-slate-200">
+                      <td className="font-medium text-[#eef0f5]">
                         {formatSosCategoryLabel(t.sosCategory)}
                       </td>
-                      <td className="text-xs text-slate-300">
+                      <td className="text-[13px] text-[#a3a9b8]">
                         {t.sosTriggerSource === 'passengers_majority'
-                          ? '>50% Passengers'
+                          ? '>50% passengers'
                           : t.sosTriggerSource || 'Driver'}
                       </td>
-                      <td className="text-xs text-slate-300">{reps.length}</td>
-                      <td className="text-xs text-slate-400">
+                      <td className="font-mono text-[13px] tabular-nums text-[#a3a9b8]">
+                        {reps.length}
+                      </td>
+                      <td className="text-[12px] text-[#7a8296] tabular-nums">
                         {t.startedAt ? new Date(t.startedAt).toLocaleString() : '—'}
                       </td>
-                      <td className="text-xs font-semibold text-slate-300">
-                        {t.status.toUpperCase()}
+                      <td className="text-[12px] font-medium text-[#a3a9b8] capitalize">
+                        {t.status}
                       </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="text-center py-6 text-xs text-slate-400">
+                  <td colSpan={6} className="text-center py-6 text-[13px] text-[#7a8296]">
                     No past SOS incidents logged.
                   </td>
                 </tr>

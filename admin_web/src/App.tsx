@@ -8,13 +8,13 @@ import {
   Bus as BusIcon,
   Users,
   AlertTriangle,
-  ShieldCheck,
   Radio,
   CheckCircle,
   Navigation,
-  Sparkles,
+  Database,
   LogOut,
   ShieldAlert,
+  ArrowUpRight,
 } from 'lucide-react';
 import { AdminAuthGate } from './components/AdminAuthGate';
 import { ActiveTripsPanel } from './components/ActiveTripsPanel';
@@ -714,408 +714,426 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     URL.revokeObjectURL(url);
   };
 
+  const headerMeta: Record<typeof activeTab, { title: string; subtitle: string }> = {
+    operations: {
+      title: 'Live operations',
+      subtitle: 'Fleet telemetry, route monitoring, and daily ridership',
+    },
+    buses: {
+      title: selectedDetailBusId ? `Bus ${selectedDetailBusId}` : 'Fleet & routes',
+      subtitle: selectedDetailBusId
+        ? 'Live route stops, passenger manifest, and unpaid grace override'
+        : 'Manage bus credentials, capacities, and route stops',
+    },
+    users: {
+      title: 'Passengers & staff',
+      subtitle: 'Manage passenger clearances, driver accounts, and parent links',
+    },
+    sos: {
+      title: 'SOS console',
+      subtitle: 'Active emergency incidents and driver-passenger buzzer dispatch',
+    },
+  };
+
   return (
-    <div className="portal-container">
-      {/* Global Toast */}
+    <div className="dispatch-shell">
       {globalToast && (
         <div className="floating-toast">
-          <CheckCircle size={18} className="text-emerald-400" />
+          <CheckCircle size={16} strokeWidth={1.5} className="text-[#4cc38a]" />
           <span>{globalToast}</span>
         </div>
       )}
 
-      {/* Emergency SOS Banner */}
-      {activeSosTrips.length > 0 && (
-        <div className="sos-banner">
-          <div className="sos-banner-left">
-            <AlertTriangle className="sos-pulse-icon" size={24} />
+      <aside className="dispatch-sidebar">
+        <div className="space-y-6">
+          <div className="brand-row">
+            <div className="brand-mark">
+              <BusIcon size={17} strokeWidth={1.5} />
+            </div>
             <div>
-              <span className="sos-headline">EMERGENCY SOS ACTIVE</span>
-              <div className="sos-subline">
-                {activeSosTrips.map((trip) => (
-                  <span key={trip.id} className="sos-bus-badge">
-                    Bus: <strong>{trip.busId}</strong> (Driver: {trip.driverId})
-                  </span>
-                ))}
-              </div>
+              <div className="brand-name">VahanSync</div>
+              <div className="brand-caption">Transit control tower</div>
             </div>
           </div>
-          <button
-            type="button"
-            className="sos-resolve-btn"
-            onClick={() => activeSosTrips.forEach((t) => handleResolveSos(t.id, t.busId))}
-          >
-            Resolve / Dismiss Alert
-          </button>
-        </div>
-      )}
 
-      {/* Portal Header */}
-      <header className="portal-header">
-        <div className="header-brand">
-          <div className="brand-icon-box">
-            <BusIcon size={26} className="text-emerald-400" />
-          </div>
           <div>
-            <h1 className="brand-title">VahanSync Fleet Console</h1>
-            <p className="brand-subtitle">
-              Campus Transit Operations, Fleet &amp; User Governance
-            </p>
+            <div className="sidebar-section-label">Dispatch</div>
+            <nav className="sidebar-nav" aria-label="Primary navigation">
+              <button
+                type="button"
+                className={`nav-item ${activeTab === 'operations' ? 'active' : ''}`}
+                onClick={() => setActiveTab('operations')}
+              >
+                <span className="nav-item-left">
+                  <span className="nav-icon-slot">
+                    <Radio size={16} strokeWidth={1.5} />
+                  </span>
+                  <span>Live operations</span>
+                </span>
+                {activeSosCount > 0 && (
+                  <span className="nav-alert-count">{activeSosCount}</span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                className={`nav-item ${activeTab === 'buses' ? 'active' : ''}`}
+                onClick={() => {
+                  setSelectedDetailBusId(null);
+                  setActiveTab('buses');
+                }}
+              >
+                <span className="nav-item-left">
+                  <span className="nav-icon-slot">
+                    <BusIcon size={16} strokeWidth={1.5} />
+                  </span>
+                  <span>Fleet &amp; routes</span>
+                </span>
+                <span className="nav-count-mono">{buses.length}</span>
+              </button>
+
+              <button
+                type="button"
+                className={`nav-item ${activeTab === 'users' ? 'active' : ''}`}
+                onClick={() => setActiveTab('users')}
+              >
+                <span className="nav-item-left">
+                  <span className="nav-icon-slot">
+                    <Users size={16} strokeWidth={1.5} />
+                  </span>
+                  <span>Passengers &amp; staff</span>
+                </span>
+                <span className="nav-count-mono">{users.length}</span>
+              </button>
+
+              <button
+                type="button"
+                className={`nav-item ${activeTab === 'sos' ? 'active' : ''}`}
+                onClick={() => setActiveTab('sos')}
+              >
+                <span className="nav-item-left">
+                  <span className="nav-icon-slot">
+                    <ShieldAlert
+                      size={16}
+                      strokeWidth={1.5}
+                      className={activeSosCount > 0 ? 'text-[#e5484d]' : ''}
+                    />
+                  </span>
+                  <span>SOS console</span>
+                </span>
+                {activeSosCount > 0 && (
+                  <span className="nav-alert-count">{activeSosCount}</span>
+                )}
+              </button>
+            </nav>
           </div>
         </div>
 
-        <div className="header-actions">
-          <div className="live-sync-indicator">
-            <Radio size={14} className="text-emerald-400 animate-pulse" />
-            <span>AppSync Secure ({adminEmail})</span>
+        <div className="sidebar-footer">
+          <div className="sync-status-row">
+            <span className="live-dot" aria-hidden="true" />
+            <span>AppSync connected</span>
+          </div>
+          <div className="px-2 text-[12px] text-[#7a8296] truncate" title={adminEmail}>
+            {adminEmail}
           </div>
 
           {users.length === 0 && (
             <button
               type="button"
-              className="btn-secondary flex items-center gap-1.5 text-xs py-2 px-3"
+              className="btn-secondary w-full h-[32px] text-[12px]"
               onClick={handleSeedSampleData}
-              title="Preload sample bus, driver, and student records"
+              title="Preload sample bus, driver, and passenger records"
             >
-              <Sparkles size={14} className="text-amber-400" />
-              <span>Seed Demo Data</span>
+              <Database size={14} strokeWidth={1.5} />
+              <span>Seed sample data</span>
             </button>
           )}
 
           <button
             type="button"
-            className="btn-secondary flex items-center gap-1.5 text-xs py-2 px-3"
+            className="btn-secondary w-full h-[32px] text-[12px]"
             onClick={onSignOut}
             title="Sign out of Admin Console"
           >
-            <LogOut size={14} />
-            <span>Sign Out</span>
+            <LogOut size={14} strokeWidth={1.5} />
+            <span>Sign out</span>
           </button>
         </div>
-      </header>
+      </aside>
 
-      {/* Top Navigation Tabs */}
-      <nav className="portal-tabs">
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === 'operations' ? 'active' : ''}`}
-          onClick={() => setActiveTab('operations')}
-        >
-          <Radio size={16} className={activeTab === 'operations' ? 'text-emerald-400' : ''} />
-          <span>Live Operations</span>
-          {activeSosCount > 0 && (
-            <span className="tab-alert-badge">{activeSosCount} SOS</span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === 'buses' ? 'active' : ''}`}
-          onClick={() => {
-            setSelectedDetailBusId(null);
-            setActiveTab('buses');
-          }}
-        >
-          <BusIcon size={16} className={activeTab === 'buses' ? 'text-emerald-400' : ''} />
-          <span>Manage Buses</span>
-          <span className="tab-count-badge">{buses.length}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
-          onClick={() => setActiveTab('users')}
-        >
-          <Users size={16} className={activeTab === 'users' ? 'text-emerald-400' : ''} />
-          <span>Passengers &amp; Staff</span>
-          <span className="tab-count-badge">{users.length}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === 'sos' ? 'active' : ''}`}
-          onClick={() => setActiveTab('sos')}
-        >
-          <ShieldAlert size={16} className={activeTab === 'sos' ? 'text-red-400' : ''} />
-          <span>SOS Console</span>
-          {activeSosCount > 0 && (
-            <span className="tab-alert-badge">{activeSosCount}</span>
-          )}
-        </button>
-      </nav>
-
-      {/* VIEW 1: Live Operations */}
-      {activeTab === 'operations' && (
-        <div className="tab-content-view">
-          {/* KPI Summary Cards */}
-          <section className="kpi-grid">
-            <div className="kpi-card">
-              <div className="kpi-header">
-                <span className="kpi-label">Active Buses</span>
-                <div className="kpi-icon-box bg-emerald-500/10 text-emerald-400">
-                  <BusIcon size={20} />
+      <main className="dispatch-main">
+        {activeSosTrips.length > 0 && (
+          <div className="sos-banner">
+            <div className="sos-banner-left">
+              <AlertTriangle size={18} strokeWidth={1.5} className="text-[#e5484d] shrink-0" />
+              <div>
+                <span className="sos-headline">Emergency SOS active</span>
+                <div className="sos-subline">
+                  {activeSosTrips.map((trip) => (
+                    <span key={trip.id} className="sos-bus-badge font-mono">
+                      {trip.busId} · {trip.driverId}
+                    </span>
+                  ))}
                 </div>
               </div>
-              <div className="kpi-value text-emerald-400">{totalActiveBuses}</div>
-              <div className="kpi-sub">Active Trips On Road</div>
             </div>
+            <button
+              type="button"
+              className="btn-secondary h-[32px] text-[12px] px-3"
+              onClick={() => activeSosTrips.forEach((t) => handleResolveSos(t.id, t.busId))}
+            >
+              Resolve alerts
+            </button>
+          </div>
+        )}
 
-            <div className="kpi-card">
-              <div className="kpi-header">
-                <span className="kpi-label">Boarded Today</span>
-                <div className="kpi-icon-box bg-blue-500/10 text-blue-400">
-                  <Users size={20} />
-                </div>
+        <header className="page-header">
+          <div>
+            <h1 className="page-title">{headerMeta[activeTab].title}</h1>
+            <p className="page-subtitle">{headerMeta[activeTab].subtitle}</p>
+          </div>
+        </header>
+
+        {activeTab === 'operations' && (
+          <div className="space-y-5">
+            <section className="kpi-grid">
+              <div className="kpi-card">
+                <span className="kpi-label">Active buses</span>
+                <div className="kpi-value text-[#4cc38a]">{totalActiveBuses}</div>
+                <div className="kpi-sub">Active trips on road</div>
               </div>
-              <div className="kpi-value text-blue-400">{totalStudentsBoardedToday}</div>
-              <div className="kpi-sub">Verified via Server HMAC</div>
-            </div>
 
-            <div className="kpi-card">
-              <div className="kpi-header">
-                <span className="kpi-label">Active SOS Alerts</span>
+              <div className="kpi-card">
+                <span className="kpi-label">Boarded today</span>
+                <div className="kpi-value">{totalStudentsBoardedToday}</div>
+                <div className="kpi-sub">Verified HMAC scans</div>
+              </div>
+
+              <div className="kpi-card">
+                <span className="kpi-label">Active SOS alerts</span>
                 <div
-                  className={`kpi-icon-box ${
-                    activeSosCount > 0
-                      ? 'bg-red-500/20 text-red-400 animate-pulse'
-                      : 'bg-slate-700/50 text-slate-400'
+                  className={`kpi-value ${
+                    activeSosCount > 0 ? 'text-[#e5484d]' : 'text-[#eef0f5]'
                   }`}
                 >
-                  <AlertTriangle size={20} />
+                  {activeSosCount}
                 </div>
-              </div>
-              <div
-                className={`kpi-value ${
-                  activeSosCount > 0 ? 'text-red-400' : 'text-slate-200'
-                }`}
-              >
-                {activeSosCount}
-              </div>
-              <div className="kpi-sub">
-                {activeSosCount > 0 ? 'Urgent attention required' : 'All fleets normal'}
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-header">
-                <span className="kpi-label">Bus Occupancy</span>
-                <div className="kpi-icon-box bg-purple-500/10 text-purple-400">
-                  <ShieldCheck size={20} />
-                </div>
-              </div>
-              <div className="kpi-value text-purple-400">{selectedBusOccupancy.label}</div>
-              <div className="kpi-sub">{selectedBusOccupancy.sub}</div>
-            </div>
-          </section>
-
-          {/* Active Trips on Road with Force End Trip & Inspect Details */}
-          <ActiveTripsPanel
-            trips={trips}
-            busLocations={busLocations}
-            buses={buses}
-            onForceEndTrip={handleForceEndTrip}
-            onUpdateDestination={handleUpdateTripDestination}
-            onInspectBus={(busId) => {
-              setSelectedDetailBusId(busId);
-              setActiveTab('buses');
-            }}
-          />
-
-          {/* Main Split Grid: Left = Live Map, Right = Movable Calendar & Live Attendance */}
-          <main className="dashboard-grid">
-            {/* Live Fleet Map */}
-            <section className="dashboard-panel map-panel">
-              <div className="panel-header">
-                <div className="panel-title-group">
-                  <Navigation size={18} className="text-emerald-400" />
-                  <h2 className="panel-title">Live Fleet Map</h2>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <select
-                    value={selectedMapBusFilter}
-                    onChange={(e) => setSelectedMapBusFilter(e.target.value)}
-                    className="text-xs bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200"
-                    title="Filter Map & Calendar by Bus"
-                  >
-                    <option value="all">All Active Buses</option>
-                    {buses.map((b) => (
-                      <option key={b.busId} value={b.busId}>
-                        {b.busId} — {b.routeName}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="map-layer-switcher">
-                    <button
-                      type="button"
-                      className={`layer-switch-btn ${mapLayer === 'street' ? 'active' : ''}`}
-                      onClick={() => setMapLayer('street')}
-                    >
-                      Street
-                    </button>
-                    <button
-                      type="button"
-                      className={`layer-switch-btn ${mapLayer === 'satellite' ? 'active' : ''}`}
-                      onClick={() => setMapLayer('satellite')}
-                    >
-                      Satellite
-                    </button>
-                  </div>
+                <div className="kpi-sub">
+                  {activeSosCount > 0 ? 'Attention required' : 'All fleets normal'}
                 </div>
               </div>
 
-              <div className="map-container-wrapper">
-                <MapContainer
-                  center={[16.4632, 80.5064]}
-                  zoom={14}
-                  scrollWheelZoom={true}
-                  className="leaflet-map"
-                >
-                  {mapLayer === 'street' ? (
-                    <TileLayer
-                      key="street"
-                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    />
-                  ) : (
-                    <TileLayer
-                      key="satellite"
-                      attribution="Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community"
-                      url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-                    />
-                  )}
-                  {mapRouteOverlay.polyline.length >= 2 && (
-                    <Polyline
-                      positions={mapRouteOverlay.polyline}
-                      pathOptions={{ color: '#10b981', weight: 4, opacity: 0.75 }}
-                    />
-                  )}
-                  {mapRouteOverlay.stops.map((stop, idx) => (
-                    <Marker
-                      key={`stop-${stop.order}-${idx}`}
-                      position={[stop.lat, stop.lng]}
-                      icon={
-                        new L.DivIcon({
-                          className: 'stop-pin-marker',
-                          html: `<div style="background:#2563eb;color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;border:2px solid #fff;">${idx + 1}</div>`,
-                          iconSize: [20, 20],
-                          iconAnchor: [10, 10],
-                        })
-                      }
-                    >
-                      <Popup>Stop #{idx + 1}: {stop.name}</Popup>
-                    </Marker>
-                  ))}
-                  {displayLocations.map((bus) => (
-                    <Marker
-                      key={bus.busId}
-                      position={[bus.lat || 16.4632, bus.lng || 80.5064]}
-                      icon={busMarkerIcon}
-                    >
-                      <Popup className="custom-popup">
-                        <div className="popup-card">
-                          <div className="popup-header">
-                            <span className="popup-bus-id">{bus.busId}</span>
-                            <span className="popup-status">LIVE</span>
-                          </div>
-                          <div className="popup-body">
-                            {bus.destination && (
-                              <div>
-                                Dest: <strong>{bus.destination}</strong>
-                              </div>
-                            )}
-                            <div>
-                              Speed: <strong>{(bus.speed ?? 0).toFixed(1)} km/h</strong>
-                            </div>
-                            <div>
-                              Boarded: <strong>{bus.boardedCount ?? 0} passengers</strong>
-                            </div>
-                            <div>
-                              Trip: <code>{bus.tripId || 'Active'}</code>
-                            </div>
-                          </div>
-                          <div className="popup-actions">
-                            <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${bus.lat || 16.4632},${bus.lng || 80.5064}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="google-maps-link"
-                            >
-                              Open in Google Maps ↗
-                            </a>
-                          </div>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  ))}
-                </MapContainer>
+              <div className="kpi-card">
+                <span className="kpi-label">Bus occupancy</span>
+                <div className="kpi-value">{selectedBusOccupancy.label}</div>
+                <div className="kpi-sub">{selectedBusOccupancy.sub}</div>
               </div>
             </section>
 
-            {/* Right Half: Movable Month Calendar + Date Summary + Live Attendance */}
-            <OperationsCalendarPanel
+            <ActiveTripsPanel
               trips={trips}
-              attendanceLogs={attendanceLogs}
-              selectedBusFilter={selectedMapBusFilter}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onExportCsv={handleExportCsv}
+              busLocations={busLocations}
+              buses={buses}
+              onForceEndTrip={handleForceEndTrip}
+              onUpdateDestination={handleUpdateTripDestination}
+              onInspectBus={(busId) => {
+                setSelectedDetailBusId(busId);
+                setActiveTab('buses');
+              }}
             />
-          </main>
-        </div>
-      )}
 
-      {/* VIEW 2: Manage Buses & Admin-Only Bus Detail View */}
-      {activeTab === 'buses' && (
-        selectedDetailBusId && buses.some((b) => b.busId === selectedDetailBusId) ? (
-          <BusDetailView
-            bus={buses.find((b) => b.busId === selectedDetailBusId)!}
-            location={busLocations.find((l) => l.busId === selectedDetailBusId)}
-            trips={trips}
+            <div className="dashboard-grid">
+              <section className="dashboard-panel map-panel">
+                <div className="panel-header">
+                  <div className="panel-title-group">
+                    <Navigation size={16} strokeWidth={1.5} className="text-[#10b981]" />
+                    <h2 className="panel-title">Live fleet map</h2>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <select
+                      value={selectedMapBusFilter}
+                      onChange={(e) => setSelectedMapBusFilter(e.target.value)}
+                      className="filter-select"
+                      title="Filter map and calendar by bus"
+                    >
+                      <option value="all">All active buses</option>
+                      {buses.map((b) => (
+                        <option key={b.busId} value={b.busId}>
+                          {b.busId} — {b.routeName}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="segmented-control">
+                      <button
+                        type="button"
+                        className={`segmented-btn ${mapLayer === 'street' ? 'active' : ''}`}
+                        onClick={() => setMapLayer('street')}
+                      >
+                        Street
+                      </button>
+                      <button
+                        type="button"
+                        className={`segmented-btn ${mapLayer === 'satellite' ? 'active' : ''}`}
+                        onClick={() => setMapLayer('satellite')}
+                      >
+                        Satellite
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="map-container-wrapper">
+                  <MapContainer
+                    center={[16.4632, 80.5064]}
+                    zoom={14}
+                    scrollWheelZoom={true}
+                    className="leaflet-map"
+                  >
+                    {mapLayer === 'street' ? (
+                      <TileLayer
+                        key="street"
+                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                      />
+                    ) : (
+                      <TileLayer
+                        key="satellite"
+                        attribution="Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community"
+                        url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                      />
+                    )}
+                    {mapRouteOverlay.polyline.length >= 2 && (
+                      <Polyline
+                        positions={mapRouteOverlay.polyline}
+                        pathOptions={{ color: '#10b981', weight: 4, opacity: 0.78 }}
+                      />
+                    )}
+                    {mapRouteOverlay.stops.map((stop, idx) => (
+                      <Marker
+                        key={`stop-${stop.order}-${idx}`}
+                        position={[stop.lat, stop.lng]}
+                        icon={
+                          new L.DivIcon({
+                            className: 'stop-pin-marker',
+                            html: `<div style="background:#11141c;color:#eef0f5;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:10px;border:2px solid #10b981;">${idx + 1}</div>`,
+                            iconSize: [20, 20],
+                            iconAnchor: [10, 10],
+                          })
+                        }
+                      >
+                        <Popup>Stop #{idx + 1}: {stop.name}</Popup>
+                      </Marker>
+                    ))}
+                    {displayLocations.map((bus) => (
+                      <Marker
+                        key={bus.busId}
+                        position={[bus.lat || 16.4632, bus.lng || 80.5064]}
+                        icon={busMarkerIcon}
+                      >
+                        <Popup className="custom-popup">
+                          <div className="popup-card">
+                            <div className="popup-header">
+                              <span className="popup-bus-id font-mono">{bus.busId}</span>
+                              <span className="popup-status">Live</span>
+                            </div>
+                            <div className="popup-body tabular-nums">
+                              {bus.destination && (
+                                <div>
+                                  Dest: <strong>{bus.destination}</strong>
+                                </div>
+                              )}
+                              <div>
+                                Speed: <strong>{(bus.speed ?? 0).toFixed(1)} km/h</strong>
+                              </div>
+                              <div>
+                                Boarded: <strong>{bus.boardedCount ?? 0}</strong>
+                              </div>
+                              <div>
+                                Trip: <code className="font-mono">{bus.tripId || 'Active'}</code>
+                              </div>
+                            </div>
+                            <div className="popup-actions">
+                              <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${bus.lat || 16.4632},${bus.lng || 80.5064}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="google-maps-link inline-flex items-center gap-1"
+                              >
+                                <span>Open in Google Maps</span>
+                                <ArrowUpRight size={13} strokeWidth={1.5} />
+                              </a>
+                            </div>
+                          </div>
+                        </Popup>
+                      </Marker>
+                    ))}
+                  </MapContainer>
+                </div>
+              </section>
+
+              <OperationsCalendarPanel
+                trips={trips}
+                attendanceLogs={attendanceLogs}
+                selectedBusFilter={selectedMapBusFilter}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onExportCsv={handleExportCsv}
+              />
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'buses' && (
+          selectedDetailBusId && buses.some((b) => b.busId === selectedDetailBusId) ? (
+            <BusDetailView
+              bus={buses.find((b) => b.busId === selectedDetailBusId)!}
+              location={busLocations.find((l) => l.busId === selectedDetailBusId)}
+              trips={trips}
+              users={users}
+              attendanceLogs={attendanceLogs}
+              onBack={() => setSelectedDetailBusId(null)}
+              onSetAllowUnpaidUntil={handleSetAllowUnpaidUntil}
+              onManualBoardPassenger={handleManualBoardPassenger}
+            />
+          ) : (
+            <BusesManager
+              buses={buses}
+              trips={trips}
+              busLocations={busLocations}
+              onSelectBusDetail={(busId) => setSelectedDetailBusId(busId)}
+              onAddBus={handleAddBus}
+              onUpdateBus={handleUpdateBus}
+              onRotateSecret={handleRotateSecret}
+              onDeleteBus={handleDeleteBus}
+            />
+          )
+        )}
+
+        {activeTab === 'users' && (
+          <UsersManager
             users={users}
-            attendanceLogs={attendanceLogs}
-            onBack={() => setSelectedDetailBusId(null)}
-            onSetAllowUnpaidUntil={handleSetAllowUnpaidUntil}
-            onManualBoardPassenger={handleManualBoardPassenger}
+            buses={buses}
+            onAddUser={handleAddUser}
+            onUpdateUser={handleUpdateUser}
+            onBulkUpsertFeeUser={handleBulkUpsertFeeUser}
+            onToggleFeePaid={handleToggleFeePaid}
+            onDeleteUser={handleDeleteUser}
+            onBulkDeleteUsers={handleBulkDeleteUsers}
+            onSeedSampleData={handleSeedSampleData}
           />
-        ) : (
-          <BusesManager
+        )}
+
+        {activeTab === 'sos' && (
+          <SosConsoleView
             buses={buses}
             trips={trips}
             busLocations={busLocations}
-            onSelectBusDetail={(busId) => setSelectedDetailBusId(busId)}
-            onAddBus={handleAddBus}
-            onUpdateBus={handleUpdateBus}
-            onRotateSecret={handleRotateSecret}
-            onDeleteBus={handleDeleteBus}
+            onTriggerBuzzer={handleTriggerEmergencyBuzzer}
+            onResolveSos={handleResolveSos}
           />
-        )
-      )}
-
-      {/* VIEW 3: Passengers & Staff */}
-      {activeTab === 'users' && (
-        <UsersManager
-          users={users}
-          buses={buses}
-          onAddUser={handleAddUser}
-          onUpdateUser={handleUpdateUser}
-          onBulkUpsertFeeUser={handleBulkUpsertFeeUser}
-          onToggleFeePaid={handleToggleFeePaid}
-          onDeleteUser={handleDeleteUser}
-          onBulkDeleteUsers={handleBulkDeleteUsers}
-          onSeedSampleData={handleSeedSampleData}
-        />
-      )}
-
-      {/* VIEW 4: Separate SOS Console */}
-      {activeTab === 'sos' && (
-        <SosConsoleView
-          buses={buses}
-          trips={trips}
-          busLocations={busLocations}
-          onTriggerBuzzer={handleTriggerEmergencyBuzzer}
-          onResolveSos={handleResolveSos}
-        />
-      )}
+        )}
+      </main>
     </div>
   );
 };

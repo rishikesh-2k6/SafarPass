@@ -10,7 +10,7 @@ import {
 import { RouteStopEditor } from './RouteStopEditor';
 import {
   Bus as BusIcon,
-  PlusCircle,
+  Plus,
   Search,
   Key,
   RotateCw,
@@ -157,7 +157,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
           routePolylineJson,
           capacity: Math.min(Math.max(parseInt(formCapacity, 10) || 45, 1), 120),
         });
-        showToast(`Bus ${editingBus.busId} updated successfully`);
+        showToast(`Bus ${editingBus.busId} updated`);
       } else {
         await onAddBus({
           busId: cleanId,
@@ -168,12 +168,12 @@ export const BusesManager: FC<BusesManagerProps> = ({
           capacity: Math.min(Math.max(parseInt(formCapacity, 10) || 45, 1), 120),
           qrSecret: formQrSecret.trim() || generateRandomSecret(cleanId),
         });
-        showToast(`Bus ${cleanId} registered successfully`);
+        showToast(`Bus ${cleanId} registered`);
       }
       setIsModalOpen(false);
     } catch (err) {
       console.error('Error saving bus:', err);
-      alert('Failed to save bus record. Please try again.');
+      alert('Failed to save bus record.');
     } finally {
       setIsSubmitting(false);
     }
@@ -182,14 +182,14 @@ export const BusesManager: FC<BusesManagerProps> = ({
   const handleRotate = async (busId: string) => {
     if (
       !window.confirm(
-        `Rotate QR Secret for ${busId}?\nThis will immediately invalidate all previously scanned or screenshotted QR passes for this bus.`
+        `Rotate QR Secret for ${busId}?\nExisting scanned passes for this bus will be invalidated.`
       )
     ) {
       return;
     }
     try {
-      const newSecret = await onRotateSecret(busId);
-      showToast(`Rotated QR secret for ${busId}: ${newSecret.substring(0, 16)}...`);
+      await onRotateSecret(busId);
+      showToast(`Rotated QR secret for ${busId}`);
     } catch (err) {
       console.error('Failed to rotate secret:', err);
       alert('Failed to rotate secret.');
@@ -199,14 +199,14 @@ export const BusesManager: FC<BusesManagerProps> = ({
   const handleDelete = async (busId: string) => {
     if (
       !window.confirm(
-        `Are you sure you want to PERMANENTLY delete ${busId}? All route metadata will be removed.`
+        `Delete ${busId}? Route metadata will be permanently removed.`
       )
     ) {
       return;
     }
     try {
       await onDeleteBus(busId);
-      showToast(`Bus ${busId} deleted.`);
+      showToast(`Bus ${busId} deleted`);
     } catch (err) {
       console.error('Failed to delete bus:', err);
       alert('Failed to delete bus record.');
@@ -216,7 +216,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
   const handleCopySecret = (busId: string, secret: string) => {
     navigator.clipboard.writeText(secret);
     setCopiedId(busId);
-    showToast(`Copied QR Secret for ${busId} to clipboard`);
+    showToast(`Copied secret for ${busId}`);
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -237,7 +237,6 @@ export const BusesManager: FC<BusesManagerProps> = ({
     );
   }, [buses, searchQuery]);
 
-  // Check active trip per bus
   const activeTripsMap = useMemo(() => {
     const map = new Map<string, TripType>();
     trips
@@ -248,34 +247,29 @@ export const BusesManager: FC<BusesManagerProps> = ({
 
   return (
     <div className="manager-view">
-      {/* Toast notification */}
       {toastMessage && (
         <div className="floating-toast">
-          <CheckCircle size={18} className="text-emerald-400" />
+          <CheckCircle size={16} strokeWidth={1.5} className="text-[#4cc38a]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Top action strip */}
       <div className="manager-header-strip">
-        <div className="manager-title-group">
-          <div className="flex items-center gap-2">
-            <BusIcon size={22} className="text-emerald-400" />
-            <h2 className="text-xl font-bold text-slate-100">
-              Campus Fleet Directory
-            </h2>
-          </div>
-          <span className="text-xs text-slate-400">
-            {buses.length} registered {buses.length === 1 ? 'bus' : 'buses'} in DynamoDB
-          </span>
+        <div>
+          <h2 className="text-lg font-medium text-[#eef0f5]">
+            Fleet directory
+          </h2>
+          <p className="text-xs text-[#7a8296] mt-0.5 tabular-nums">
+            {buses.length} registered {buses.length === 1 ? 'bus' : 'buses'}
+          </p>
         </div>
 
         <div className="manager-actions-row">
           <div className="search-box">
-            <Search size={15} className="search-icon" />
+            <Search size={15} strokeWidth={1.5} className="search-icon" />
             <input
               type="text"
-              placeholder="Search by Bus ID or Route..."
+              placeholder="Search buses"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="search-input"
@@ -287,13 +281,12 @@ export const BusesManager: FC<BusesManagerProps> = ({
             className="btn-primary"
             onClick={handleOpenAddModal}
           >
-            <PlusCircle size={18} />
-            <span>Register New Bus</span>
+            <Plus size={16} strokeWidth={1.5} />
+            <span>Register bus</span>
           </button>
         </div>
       </div>
 
-      {/* Buses Grid */}
       {filteredBuses.length > 0 ? (
         <div className="buses-grid">
           {filteredBuses.map((bus) => {
@@ -306,148 +299,150 @@ export const BusesManager: FC<BusesManagerProps> = ({
             return (
               <div
                 key={bus.busId}
-                className={`bus-management-card ${
-                  activeTrip ? 'border-emerald-500/40' : 'border-slate-800'
-                }`}
+                className="bus-management-card"
               >
-                {/* Header */}
                 <div className="bus-card-top">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-start gap-3">
                     <div className="bus-badge-icon">
-                      <BusIcon size={20} className="text-emerald-400" />
+                      <BusIcon size={18} strokeWidth={1.5} />
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-lg text-slate-100">
+                      <h3 className="font-medium text-base text-[#eef0f5] font-mono">
                         {bus.busId}
                       </h3>
-                      <p className="text-xs text-slate-400 line-clamp-1">
+                      <p className="text-xs text-[#a3a9b8] mt-0.5">
                         {bus.routeName}
                       </p>
-                      <p className="text-[11px] text-emerald-400/90 line-clamp-1 mt-0.5">
-                        Dest: {bus.destination || 'Not assigned'} • {busStops.length} stops
+                      <p className="text-xs text-[#7a8296] mt-0.5">
+                        Destination: {bus.destination || 'Not assigned'} • {busStops.length} stops
                       </p>
                       {overrideOn && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300 mt-0.5">
-                          <ShieldCheck size={11} /> Unpaid Grace Active
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[#e5a93b] mt-1">
+                          <ShieldCheck size={13} strokeWidth={1.5} /> Unpaid grace active
                         </span>
                       )}
                     </div>
                   </div>
 
                   <span
-                    className={`status-pill ${
-                      activeTrip ? 'status-pill-active' : 'status-pill-idle'
+                    className={`status-tag ${
+                      activeTrip
+                        ? activeTrip.status === 'sos'
+                          ? 'status-tag-sos'
+                          : 'status-tag-active'
+                        : 'status-tag-idle'
                     }`}
                   >
                     {activeTrip
                       ? activeTrip.status === 'sos'
-                        ? 'SOS ALERT'
-                        : 'ACTIVE TRIP'
-                      : 'IDLE'}
+                        ? 'SOS active'
+                        : 'Active'
+                      : 'Idle'}
                   </span>
                 </div>
 
-                {/* Stats (Numeric per-bus occupancy) */}
                 <div className="bus-card-stats">
                   <div className="stat-box">
                     <span className="stat-label">Occupancy</span>
-                    <span className="stat-val text-emerald-400">
-                      {liveLoc?.boardedCount ?? 0} / {bus.capacity ?? 45} seats
+                    <span className="stat-val font-mono">
+                      {liveLoc?.boardedCount ?? 0} / {bus.capacity ?? 45}
                     </span>
                   </div>
                   <div className="stat-box">
-                    <span className="stat-label">Route Stops</span>
-                    <span className="stat-val text-slate-200">
-                      {busStops.length > 0 ? `${busStops.length} pins` : 'Not mapped'}
+                    <span className="stat-label">Route stops</span>
+                    <span className="stat-val font-mono">
+                      {busStops.length > 0 ? `${busStops.length} pins` : 'None'}
                     </span>
                   </div>
                   <div className="stat-box">
-                    <span className="stat-label">Driver ID</span>
-                    <span className="stat-val text-slate-300">
-                      {activeTrip ? activeTrip.driverId : 'Unassigned'}
+                    <span className="stat-label">Driver</span>
+                    <span className="stat-val font-mono truncate">
+                      {activeTrip ? activeTrip.driverId : 'Standby'}
                     </span>
                   </div>
                 </div>
 
-                {/* QR Secret Key Box */}
                 <div className="secret-key-box">
                   <div className="secret-header">
-                    <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
-                      <Key size={12} className="text-amber-400" />
-                      Dynamic QR Secret Key
+                    <span className="text-xs text-[#7a8296] flex items-center gap-1.5">
+                      <Key size={13} strokeWidth={1.5} />
+                      <span>QR signing secret</span>
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         className="secret-icon-btn"
                         onClick={() => toggleRevealSecret(bus.busId)}
-                        title={isRevealed ? 'Hide Secret' : 'Reveal Secret'}
+                        title={isRevealed ? 'Hide secret' : 'Reveal secret'}
                       >
-                        {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                        {isRevealed ? (
+                          <EyeOff size={14} strokeWidth={1.5} />
+                        ) : (
+                          <Eye size={14} strokeWidth={1.5} />
+                        )}
                       </button>
                       <button
                         type="button"
                         className="secret-icon-btn"
                         onClick={() => handleCopySecret(bus.busId, bus.qrSecret)}
-                        title="Copy Secret"
+                        title="Copy secret"
                       >
                         {copiedId === bus.busId ? (
-                          <Check size={13} className="text-emerald-400" />
+                          <Check size={14} strokeWidth={1.5} className="text-[#4cc38a]" />
                         ) : (
-                          <Copy size={13} />
+                          <Copy size={14} strokeWidth={1.5} />
                         )}
                       </button>
                     </div>
                   </div>
                   <div className="secret-val font-mono">
                     {isRevealed ? (
-                      <span className="text-amber-300 break-all select-all">
+                      <span className="text-[#a3a9b8] break-all select-all">
                         {bus.qrSecret}
                       </span>
                     ) : (
-                      <span className="text-slate-500">
-                        {bus.qrSecret.substring(0, 10)}••••••••••••••••
+                      <span className="text-[#7a8296]">
+                        {bus.qrSecret.substring(0, 10)}••••••••••••
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Actions */}
                 <div className="bus-card-actions">
                   <button
                     type="button"
-                    className="bus-action-btn btn-edit"
+                    className="bus-action-btn"
                     onClick={() => onSelectBusDetail(bus.busId)}
-                    title="Inspect Bus Route, Passengers, Unpaid Override & Trip History"
+                    title="Inspect route, passengers, and trip history"
                   >
-                    <Route size={14} />
+                    <Route size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
                     <span>Details</span>
                   </button>
                   <button
                     type="button"
-                    className="bus-action-btn btn-edit"
+                    className="bus-action-btn"
                     onClick={() => handleOpenEditModal(bus)}
-                    title="Edit Route or Capacity"
+                    title="Edit route or capacity"
                   >
-                    <Edit2 size={14} />
+                    <Edit2 size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
                     <span>Edit</span>
                   </button>
                   <button
                     type="button"
-                    className="bus-action-btn btn-rotate"
+                    className="bus-action-btn"
                     onClick={() => handleRotate(bus.busId)}
-                    title="Generate New QR Secret (Invalidates old passenger QR codes)"
+                    title="Generate new QR secret"
                   >
-                    <RotateCw size={14} />
-                    <span>Rotate Secret</span>
+                    <RotateCw size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                    <span>Rotate key</span>
                   </button>
                   <button
                     type="button"
                     className="bus-action-btn btn-delete"
                     onClick={() => handleDelete(bus.busId)}
-                    title="Delete Bus Record"
+                    title="Delete bus record"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={14} strokeWidth={1.5} />
                     <span>Delete</span>
                   </button>
                 </div>
@@ -457,49 +452,48 @@ export const BusesManager: FC<BusesManagerProps> = ({
         </div>
       ) : (
         <div className="empty-manager-state">
-          <BusIcon size={44} className="text-slate-600 mb-3" />
-          <h4 className="text-lg font-bold text-slate-300">No Buses Found</h4>
-          <p className="text-sm text-slate-400 max-w-md text-center mt-1">
+          <BusIcon size={28} strokeWidth={1.5} className="text-[#7a8296] mb-3" />
+          <h4 className="text-base font-medium text-[#eef0f5]">No buses found</h4>
+          <p className="text-sm text-[#7a8296] max-w-md mt-1">
             {searchQuery
-              ? `No registered buses matching "${searchQuery}".`
-              : 'Register your first campus fleet bus to enable live route tracking and boarding.'}
+              ? `No registered buses match "${searchQuery}"`
+              : 'Register a campus bus to configure ordered routes, seating strength, and live telemetry'}
           </p>
           <button
             type="button"
             className="btn-primary mt-4"
             onClick={handleOpenAddModal}
           >
-            <PlusCircle size={18} />
-            <span>Register First Bus</span>
+            <Plus size={16} strokeWidth={1.5} />
+            <span>Register first bus</span>
           </button>
         </div>
       )}
 
-      {/* Add / Edit Bus Modal */}
       {isModalOpen && (
         <div className="modal-backdrop">
           <div className="modal-card" style={{ maxWidth: '720px' }}>
             <div className="modal-header">
               <h3 className="modal-title">
-                {editingBus ? `Edit Bus ${editingBus.busId}` : 'Register New Fleet Bus'}
+                {editingBus ? `Edit bus ${editingBus.busId}` : 'Register new bus'}
               </h3>
               <button
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setIsModalOpen(false)}
               >
-                <X size={20} />
+                <X size={18} strokeWidth={1.5} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="modal-form max-h-[82vh] overflow-y-auto">
+            <form onSubmit={handleSubmit} className="modal-form">
               <div className="form-group">
-                <label>Bus ID (Primary Key)</label>
+                <label>Bus ID</label>
                 <input
                   type="text"
                   required
                   disabled={!!editingBus}
-                  placeholder="e.g. BUS_01"
+                  placeholder="BUS_01"
                   value={formBusId}
                   onChange={(e) => {
                     const val = e.target.value.toUpperCase();
@@ -508,21 +502,16 @@ export const BusesManager: FC<BusesManagerProps> = ({
                       setFormQrSecret(generateRandomSecret(val));
                     }
                   }}
-                  className={editingBus ? 'opacity-60 cursor-not-allowed' : ''}
+                  className={`font-mono ${editingBus ? 'opacity-60 cursor-not-allowed' : ''}`}
                 />
-                {!editingBus && (
-                  <span className="text-[11px] text-slate-400 mt-1">
-                    Unique identifier used on passenger passes and driver credentials.
-                  </span>
-                )}
               </div>
 
               <div className="form-group">
-                <label>Assigned Route Name</label>
+                <label>Assigned route name</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. North City & Tech Park Express"
+                  placeholder="North City Express"
                   value={formRouteName}
                   onChange={(e) => setFormRouteName(e.target.value)}
                 />
@@ -530,17 +519,17 @@ export const BusesManager: FC<BusesManagerProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="form-group">
-                  <label>Default Destination</label>
+                  <label>Default destination</label>
                   <input
                     type="text"
-                    placeholder="e.g. Main Campus Gate / Vijayawada"
+                    placeholder="Main Campus Gate"
                     value={formDestination}
                     onChange={(e) => setFormDestination(e.target.value)}
                   />
                 </div>
 
                 <div className="form-group">
-                  <label>Seating Capacity (Exact Count)</label>
+                  <label>Seating capacity (seats)</label>
                   <input
                     type="number"
                     min="1"
@@ -567,14 +556,14 @@ export const BusesManager: FC<BusesManagerProps> = ({
               {!editingBus && (
                 <div className="form-group">
                   <div className="flex items-center justify-between">
-                    <label>HMAC-SHA256 QR Secret Key</label>
+                    <label>HMAC-SHA256 QR secret</label>
                     <button
                       type="button"
-                      className="text-xs text-emerald-400 hover:underline flex items-center gap-1"
+                      className="text-xs text-[#a3a9b8] hover:text-[#eef0f5] flex items-center gap-1"
                       onClick={() => setFormQrSecret(generateRandomSecret(formBusId))}
                     >
-                      <RotateCw size={11} />
-                      Regenerate
+                      <RotateCw size={12} strokeWidth={1.5} />
+                      <span>Regenerate</span>
                     </button>
                   </div>
                   <input
@@ -582,11 +571,8 @@ export const BusesManager: FC<BusesManagerProps> = ({
                     required
                     value={formQrSecret}
                     onChange={(e) => setFormQrSecret(e.target.value)}
-                    className="font-mono text-xs text-amber-300"
+                    className="font-mono text-xs"
                   />
-                  <span className="text-[11px] text-slate-400 mt-1">
-                    Secret key shared with passenger passes for cryptographic tamper-proofing.
-                  </span>
                 </div>
               )}
 
@@ -604,10 +590,10 @@ export const BusesManager: FC<BusesManagerProps> = ({
                   disabled={isSubmitting}
                 >
                   {isSubmitting
-                    ? 'Saving...'
+                    ? 'Saving'
                     : editingBus
-                    ? 'Update Bus'
-                    : 'Register Bus'}
+                    ? 'Save changes'
+                    : 'Register bus'}
                 </button>
               </div>
             </form>

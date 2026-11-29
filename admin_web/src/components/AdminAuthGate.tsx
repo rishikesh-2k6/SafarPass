@@ -113,7 +113,7 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
         await verifyAdminSession();
       } else if (res.nextStep.signInStep === 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED') {
         setNeedsNewPassword(true);
-        setErrorMsg('First-time login: please set a permanent password.');
+        setErrorMsg('First-time sign in requires setting a permanent password.');
       } else {
         setErrorMsg(`Sign-in incomplete: ${res.nextStep.signInStep}`);
       }
@@ -136,10 +136,10 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
 
   if (status === 'checking') {
     return (
-      <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3 text-slate-400">
-          <ShieldCheck size={36} className="text-emerald-400 animate-pulse" />
-          <span className="text-sm font-medium">Verifying Cognito Admin Session...</span>
+      <div className="min-h-screen bg-[#0b0d14] text-[#eef0f5] flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3 text-[#7a8296]">
+          <ShieldCheck size={24} strokeWidth={1.5} className="text-[#10b981]" />
+          <span className="text-sm font-medium">Verifying admin session</span>
         </div>
       </div>
     );
@@ -147,30 +147,31 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
 
   if (status === 'unauthorized') {
     return (
-      <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-[#0f172a] border border-red-500/40 rounded-2xl p-6 shadow-2xl">
+      <div className="min-h-screen bg-[#0b0d14] text-[#eef0f5] flex items-center justify-center p-6">
+        <div className="w-full max-w-md bg-[#11141c] border border-[rgba(229,72,77,0.3)] rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2.5 rounded-xl bg-red-500/15 text-red-400">
-              <AlertTriangle size={24} />
+            <div className="w-9 h-9 rounded-lg bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] flex items-center justify-center text-[#e5484d]">
+              <AlertTriangle size={18} strokeWidth={1.5} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-100">Admin Role Required</h2>
-              <p className="text-xs text-slate-400">Signed in as {adminEmail}</p>
+              <h2 className="text-base font-medium text-[#eef0f5]">Admin access required</h2>
+              <p className="text-xs text-[#7a8296]">Signed in as {adminEmail}</p>
             </div>
           </div>
-          <p className="text-sm text-slate-300 leading-relaxed mb-5">
-            Your Cognito account is authenticated, but it is not a member of the{' '}
-            <code className="text-emerald-400 bg-slate-900 px-1.5 py-0.5 rounded">ADMINS</code>{' '}
-            security group. Add this user to the <code className="text-emerald-400">ADMINS</code>{' '}
-            group in AWS Cognito Console and sign back in.
+          <p className="text-sm text-[#a3a9b8] leading-relaxed mb-5">
+            Your Cognito account is signed in, but is not assigned to the{' '}
+            <code className="text-[#eef0f5] bg-[#1a1e28] px-1.5 py-0.5 rounded font-mono text-xs">
+              ADMINS
+            </code>{' '}
+            group in AWS Cognito.
           </p>
           <button
             type="button"
             onClick={handleSignOut}
-            className="btn-secondary w-full justify-center"
+            className="btn-secondary w-full"
           >
-            <LogOut size={16} />
-            <span>Sign Out</span>
+            <LogOut size={16} strokeWidth={1.5} />
+            <span>Sign out</span>
           </button>
         </div>
       </div>
@@ -182,25 +183,21 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
   }
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-md bg-[#0f172a] border border-slate-800 rounded-2xl p-7 shadow-2xl">
+    <div className="min-h-screen bg-[#0b0d14] text-[#eef0f5] flex items-center justify-center p-6">
+      <div className="w-full max-w-md bg-[#11141c] border border-[rgba(238,240,245,0.1)] rounded-2xl p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="brand-icon-box">
-            <BusIcon size={24} className="text-emerald-400" />
+          <div className="brand-mark">
+            <BusIcon size={18} strokeWidth={1.5} />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-slate-100">
-              VahanSync Admin Gate
-            </h1>
-            <p className="text-xs text-slate-400">
-              Protected by AWS Cognito (ADMINS Group)
-            </p>
+            <h1 className="text-lg font-medium text-[#eef0f5]">VahanSync Admin Console</h1>
+            <p className="text-xs text-[#7a8296]">Protected by AWS Cognito</p>
           </div>
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex items-start gap-2">
-            <AlertTriangle size={15} className="shrink-0 mt-0.5 text-red-400" />
+          <div className="mb-4 p-3 rounded-lg bg-[rgba(229,72,77,0.1)] border border-[rgba(229,72,77,0.28)] text-xs text-[#eef0f5] flex items-start gap-2">
+            <AlertTriangle size={16} strokeWidth={1.5} className="shrink-0 mt-0.5 text-[#e5484d]" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -209,9 +206,9 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
           {!needsNewPassword ? (
             <>
               <div className="form-group">
-                <label className="flex items-center gap-1.5">
-                  <Mail size={13} />
-                  Admin Email
+                <label className="flex items-center gap-2">
+                  <Mail size={14} strokeWidth={1.5} className="text-[#7a8296]" />
+                  <span>Admin email</span>
                 </label>
                 <input
                   type="email"
@@ -224,16 +221,16 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
               </div>
 
               <div className="form-group">
-                <label className="flex items-center gap-1.5">
-                  <Lock size={13} />
-                  Password
+                <label className="flex items-center gap-2">
+                  <Lock size={14} strokeWidth={1.5} className="text-[#7a8296]" />
+                  <span>Password</span>
                 </label>
                 <div className="relative flex items-center">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
                     autoComplete="current-password"
-                    placeholder="••••••••••••"
+                    placeholder="Enter password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full pr-10"
@@ -241,20 +238,20 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 text-slate-400 hover:text-slate-200 transition-colors"
+                    className="absolute right-3 text-[#7a8296] hover:text-[#eef0f5] transition-colors"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     title={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                   </button>
                 </div>
               </div>
             </>
           ) : (
             <div className="form-group">
-              <label className="flex items-center gap-1.5">
-                <KeyRound size={13} />
-                Set New Permanent Password
+              <label className="flex items-center gap-2">
+                <KeyRound size={14} strokeWidth={1.5} className="text-[#7a8296]" />
+                <span>Set permanent password</span>
               </label>
               <div className="relative flex items-center">
                 <input
@@ -262,7 +259,7 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
                   required
                   minLength={8}
                   autoComplete="new-password"
-                  placeholder="Min 8 chars, upper, lower, number, symbol"
+                  placeholder="Minimum 8 characters with symbol"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full pr-10"
@@ -270,11 +267,11 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
-                  className="absolute right-3 text-slate-400 hover:text-slate-200 transition-colors"
+                  className="absolute right-3 text-[#7a8296] hover:text-[#eef0f5] transition-colors"
                   aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                   title={showNewPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showNewPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                 </button>
               </div>
             </div>
@@ -283,32 +280,32 @@ export const AdminAuthGate: FC<AdminAuthGateProps> = ({ children }) => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn-primary justify-center py-3 mt-1"
+            className="btn-primary w-full h-10 mt-1"
           >
-            <ShieldCheck size={17} />
+            <ShieldCheck size={16} strokeWidth={1.5} />
             <span>
               {isSubmitting
-                ? 'Authenticating...'
+                ? 'Signing in'
                 : needsNewPassword
-                ? 'Confirm New Password'
-                : 'Sign In to Fleet Console'}
+                ? 'Save password'
+                : 'Sign in to console'}
             </span>
           </button>
         </form>
 
-        <div className="mt-5 pt-4 border-t border-slate-800">
+        <div className="mt-5 pt-4 border-t border-[rgba(238,240,245,0.08)]">
           <button
             type="button"
-            className="text-xs text-slate-400 hover:text-emerald-400 transition-colors"
+            className="text-xs text-[#7a8296] hover:text-[#eef0f5] transition-colors"
             onClick={() => setShowSetupHint((prev) => !prev)}
           >
-            {showSetupHint ? 'Hide AWS Admin Setup' : 'First time? How to create an Admin user'}
+            {showSetupHint ? 'Hide AWS setup notes' : 'First time setting up an admin user?'}
           </button>
           {showSetupHint && (
-            <ol className="mt-2.5 text-[11px] text-slate-400 space-y-1.5 list-decimal list-inside leading-relaxed">
-              <li>Open AWS Amplify Console &gt; Authentication &gt; User management (or AWS Cognito).</li>
-              <li>Create an admin user with an email &amp; temporary password.</li>
-              <li>Assign that user to the <code className="text-emerald-400">ADMINS</code> group, then sign in above.</li>
+            <ol className="mt-2.5 text-xs text-[#a3a9b8] space-y-1.5 list-decimal list-inside leading-relaxed">
+              <li>Open AWS Amplify Console, Authentication, User management.</li>
+              <li>Create an admin user with an email and temporary password.</li>
+              <li>Assign that user to the ADMINS group, then sign in above.</li>
             </ol>
           )}
         </div>
