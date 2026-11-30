@@ -223,15 +223,15 @@ You can test the entire ecosystem right at your desk without driving:
 
 1. **Start the Trip on Driver Mode**:
    - Open the app &rarr; Select **Driver Mode** &rarr; Tap **Login as Driver**.
-   - Enable the **Simulate** switch (top-right) to step through campus waypoints.
+   - Leave the **Simulate** switch off when testing QR boarding: simulated positions fail the 50m check. Turn it on only to demo map movement.
    - Tap the large emerald **START TRIP** button.
    - The driver screen will display the rotating QR code and begin streaming telemetry.
 2. **Track Fleet on Admin Console**:
    - Open the Web Dashboard at `http://localhost:5173`.
-   - The map will center on Amrita Amaravati campus with the bus marker moving along the route.
+   - The map shows the bus at the driver phone's GPS position (or moving along the demo route when **Simulate** is on).
 3. **Verify Boarding on Student Mode**:
    - Launch another instance or switch to **Student Mode**.
-   - Ensure **Bypass 50m GPS** is checked for desk testing.
+   - Keep both phones together with GPS enabled; the server always enforces the 50m check. If indoor GPS is unreliable, an admin can mark the passenger boarded from the **Bus Detail** page.
    - Point the camera at the Driver's rotating QR code.
    - The boarding pass turns green with **BOARDING VERIFIED**, and the Driver console will speak *"Boarded 1"* aloud via TTS.
 4. **Monitor from Parent Mode**:

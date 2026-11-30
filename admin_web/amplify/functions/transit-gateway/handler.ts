@@ -740,36 +740,31 @@ async function handleVerifyStudentBoarding(
     return { success: false, message: 'Trip is not active or has already ended.' };
   }
 
-  const bypassGps = Boolean(args.bypassGpsCheck);
+  // Proximity is always enforced; the legacy bypassGpsCheck argument is ignored.
   const { data: busLoc } = await client.models.BusLocation.get({ busId: qrBusId });
 
-  let scanLat: number | null = isValidCoordinate(args.scanLat, args.scanLng)
+  const scanLat: number | null = isValidCoordinate(args.scanLat, args.scanLng)
     ? (args.scanLat as number)
     : null;
-  let scanLng: number | null = isValidCoordinate(args.scanLat, args.scanLng)
+  const scanLng: number | null = isValidCoordinate(args.scanLat, args.scanLng)
     ? (args.scanLng as number)
     : null;
 
-  if (!bypassGps) {
-    if (scanLat === null || scanLng === null) {
-      return {
-        success: false,
-        message: 'Location Error: Valid student GPS coordinates are required to board.',
-      };
-    }
-    if (!busLoc) {
-      return { success: false, message: 'Live bus GPS location unavailable.' };
-    }
-    const distance = haversineMeters(scanLat, scanLng, busLoc.lat, busLoc.lng);
-    if (distance > MAX_BOARDING_DISTANCE_METERS) {
-      return {
-        success: false,
-        message: `Anti-Proxy Check Failed: You are ${distance.toFixed(1)}m from the bus (> 50m radius).`,
-      };
-    }
-  } else if (scanLat === null && busLoc) {
-    scanLat = busLoc.lat;
-    scanLng = busLoc.lng;
+  if (scanLat === null || scanLng === null) {
+    return {
+      success: false,
+      message: 'Location Error: Valid student GPS coordinates are required to board.',
+    };
+  }
+  if (!busLoc) {
+    return { success: false, message: 'Live bus GPS location unavailable.' };
+  }
+  const distance = haversineMeters(scanLat, scanLng, busLoc.lat, busLoc.lng);
+  if (distance > MAX_BOARDING_DISTANCE_METERS) {
+    return {
+      success: false,
+      message: `Anti-Proxy Check Failed: You are ${distance.toFixed(1)}m from the bus (> 50m radius).`,
+    };
   }
 
   const { data: existingLogs } = await client.models.AttendanceLog.listAttendanceLogByStudentId({
@@ -789,19 +784,17 @@ async function handleVerifyStudentBoarding(
     busId: qrBusId,
     studentId: student.loginId,
     studentName: student.fullName,
-    scanLat: scanLat ?? DEFAULT_CAMPUS_LAT,
-    scanLng: scanLng ?? DEFAULT_CAMPUS_LNG,
+    scanLat,
+    scanLng,
     scannedAt: boardedAt,
     unpaidOverride: !feeCheck.isPermanentValid && feeCheck.isBusOverrideActive,
     markedByAdmin: false,
   });
 
-  if (busLoc) {
-    await client.models.BusLocation.update({
-      busId: qrBusId,
-      boardedCount: (busLoc.boardedCount ?? 0) + 1,
-    });
-  }
+  await client.models.BusLocation.update({
+    busId: qrBusId,
+    boardedCount: (busLoc.boardedCount ?? 0) + 1,
+  });
 
   return {
     success: true,
@@ -970,6 +963,7 @@ async function handlePassengerSosAction(
     fullName: string;
     category: string;
     triggeredAt: string;
+    resolvedAt?: string;
   }> = [];
 
   if (activeTrip.sosReporterIdsJson) {
@@ -982,7 +976,10 @@ async function handlePassengerSosAction(
   }
 
   const nowIso = new Date().toISOString();
-  const existingIdx = reporters.findIndex((r) => r.userId === session.sub);
+  // Votes stamped resolvedAt belong to an earlier incident: kept for history, never counted.
+  const existingIdx = reporters.findIndex(
+    (r) => r.userId === session.sub && !r.resolvedAt,
+  );
   const reporterEntry = {
     userId: session.sub,
     loginId: session.loginId,
@@ -996,15 +993,16 @@ async function handlePassengerSosAction(
     reporters.push(reporterEntry);
   }
 
+  const openVoteCount = reporters.filter((r) => !r.resolvedAt).length;
   const { data: busLoc } = await client.models.BusLocation.get({ busId });
-  const effectiveBoarded = Math.max(busLoc?.boardedCount ?? 0, reporters.length, 1);
+  const effectiveBoarded = Math.max(busLoc?.boardedCount ?? 0, openVoteCount, 1);
   const majorityThreshold = Math.floor(effectiveBoarded / 2) + 1;
-  const majorityReached = reporters.length >= majorityThreshold;
+  const majorityReached = openVoteCount >= majorityThreshold;
 
   const updatedSosJson = JSON.stringify(reporters);
   if (majorityReached) {
     const buzzerAlertId = `buz_${randomBytes(6).toString('hex')}`;
-    const msg = `${reporters.length}/${effectiveBoarded} passengers reported ${sosCategoryLabel(category)} on ${busId}.`;
+    const msg = `${openVoteCount}/${effectiveBoarded} passengers reported ${sosCategoryLabel(category)} on ${busId}.`;
     await client.models.Trip.update({
       id: activeTrip.id,
       status: 'sos',
@@ -1020,7 +1018,7 @@ async function handlePassengerSosAction(
         tripStatus: 'sos',
         sosCategory: category,
         sosTriggerSource: 'passengers_majority',
-        sosReporterCount: reporters.length,
+        sosReporterCount: openVoteCount,
         buzzerAlertId,
         buzzerTarget: 'driver',
         buzzerMessage: msg,
@@ -1030,10 +1028,10 @@ async function handlePassengerSosAction(
     return {
       success: true,
       escalated: true,
-      reporterCount: reporters.length,
+      reporterCount: openVoteCount,
       boardedCount: effectiveBoarded,
       threshold: majorityThreshold,
-      message: `Majority SOS triggered (${reporters.length}/${effectiveBoarded}). Driver buzzer & Admin alert sent!`,
+      message: `Majority SOS triggered (${openVoteCount}/${effectiveBoarded}). Driver buzzer & Admin alert sent!`,
     };
   }
 
@@ -1044,16 +1042,16 @@ async function handlePassengerSosAction(
   if (busLoc) {
     await client.models.BusLocation.update({
       busId,
-      sosReporterCount: reporters.length,
+      sosReporterCount: openVoteCount,
     });
   }
   return {
     success: true,
     escalated: false,
-    reporterCount: reporters.length,
+    reporterCount: openVoteCount,
     boardedCount: effectiveBoarded,
     threshold: majorityThreshold,
-    message: `SOS vote recorded (${reporters.length}/${effectiveBoarded}). Driver & Admin alert escalates at ${majorityThreshold}+.`,
+    message: `SOS vote recorded (${openVoteCount}/${effectiveBoarded}). Driver & Admin alert escalates at ${majorityThreshold}+.`,
   };
 }
 

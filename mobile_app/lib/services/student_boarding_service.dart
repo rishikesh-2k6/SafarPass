@@ -420,9 +420,8 @@ class StudentBoardingService {
 
   /// Server-verified boarding via transit-gateway Lambda.
   Future<BoardingResult> verifyAndBoard(
-    String rawQrPayload, {
-    bool bypassGpsCheck = false,
-  }) async {
+    String rawQrPayload,
+  ) async {
     final List<String> parts = rawQrPayload.trim().split('|');
     if (parts.length != 4) {
       return const BoardingResult(
@@ -431,42 +430,30 @@ class StudentBoardingService {
       );
     }
 
-    if (!session.feePaid) {
-      return const BoardingResult(
+    // Fee status and bus-wise grace can change after login, so the server decides.
+    try {
+      await ensureLocationPermission();
+    } catch (e) {
+      return BoardingResult(
         isSuccess: false,
-        message: 'Boarding Denied: Transit fee pending. Please clear dues.',
+        message: 'Location Error: $e',
       );
     }
 
-    double? studentLat;
-    double? studentLng;
-
-    if (!bypassGpsCheck) {
-      try {
-        await ensureLocationPermission();
-      } catch (e) {
-        return BoardingResult(
-          isSuccess: false,
-          message: 'Location Error: $e',
-        );
-      }
-
-      try {
-        final Position position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 6),
-          ),
-        );
-        studentLat = position.latitude;
-        studentLng = position.longitude;
-      } catch (e) {
-        return BoardingResult(
-          isSuccess: false,
-          message:
-              'Location Error: Unable to acquire live GPS fix ($e). Enable GPS or indoor testing.',
-        );
-      }
+    final Position position;
+    try {
+      position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 6),
+        ),
+      );
+    } catch (e) {
+      return BoardingResult(
+        isSuccess: false,
+        message:
+            'Location Error: Unable to acquire live GPS fix ($e). Enable GPS and try again.',
+      );
     }
 
     const String verifyMutation = r'''
@@ -475,14 +462,12 @@ class StudentBoardingService {
         $qrPayload: String!
         $scanLat: Float
         $scanLng: Float
-        $bypassGpsCheck: Boolean
       ) {
         verifyStudentBoarding(
           sessionToken: $sessionToken
           qrPayload: $qrPayload
           scanLat: $scanLat
           scanLng: $scanLng
-          bypassGpsCheck: $bypassGpsCheck
         )
       }
     ''';
@@ -493,9 +478,8 @@ class StudentBoardingService {
         variables: {
           'sessionToken': session.sessionToken,
           'qrPayload': rawQrPayload.trim(),
-          'scanLat': ?studentLat,
-          'scanLng': ?studentLng,
-          'bypassGpsCheck': bypassGpsCheck,
+          'scanLat': position.latitude,
+          'scanLng': position.longitude,
         },
         authorizationMode: APIAuthorizationType.apiKey,
       );

@@ -26,6 +26,7 @@ import { SosConsoleView } from './components/SosConsoleView';
 import {
   parseStopsJson,
   parsePolylineJson,
+  parseSosReporters,
   fallbackStraightPolyline,
 } from './utils/routeUtils';
 import {
@@ -34,6 +35,7 @@ import {
   generateSecureQrSecret,
   sanitizeCsvCell,
 } from './utils/crypto';
+import type { FeeUpsertPayload } from './utils/feeImport';
 import './App.css';
 
 const client = generateClient<Schema>({ authMode: 'userPool' });
@@ -69,7 +71,6 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
   const [attendanceLogs, setAttendanceLogs] = useState<AttendanceLogType[]>([]);
   const [users, setUsers] = useState<UserProfileType[]>([]);
 
-  const [resolvedSosIds, setResolvedSosIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [mapLayer, setMapLayer] = useState<'street' | 'satellite'>('street');
   const [globalToast, setGlobalToast] = useState<string | null>(null);
@@ -149,16 +150,30 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
 
   // Emergency SOS list
   const activeSosTrips = useMemo(() => {
-    return trips.filter(
-      (trip) => trip.status === 'sos' && !resolvedSosIds.includes(trip.id),
-    );
-  }, [trips, resolvedSosIds]);
+    return trips.filter((trip) => trip.status === 'sos');
+  }, [trips]);
 
   const handleResolveSos = async (tripId: string, busId?: string) => {
     try {
+      // Read the latest record so recent votes are kept and an ended trip isn't reopened
+      const { data: trip, errors: readErrors } = await client.models.Trip.get({ id: tripId });
+      if (readErrors?.length || !trip) {
+        throw new Error(readErrors?.map((e) => e.message).join(', ') || 'Trip not found');
+      }
+      if (trip.status !== 'sos') {
+        showToast('This SOS alert is no longer active');
+        return;
+      }
+
+      // Close this incident's votes without deleting them, so the next SOS starts from zero
+      const resolvedAt = new Date().toISOString();
+      const reporters = parseSosReporters(trip.sosReporterIdsJson).map((r) =>
+        r.resolvedAt ? r : { ...r, resolvedAt },
+      );
       const { errors } = await client.models.Trip.update({
         id: tripId,
         status: 'active',
+        ...(reporters.length > 0 && { sosReporterIdsJson: JSON.stringify(reporters) }),
       });
       if (errors?.length) {
         throw new Error(errors.map((e) => e.message).join(', '));
@@ -171,10 +186,10 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
             tripStatus: 'active',
             sosCategory: null,
             sosTriggerSource: null,
+            sosReporterCount: 0,
           });
         }
       }
-      setResolvedSosIds((prev) => [...prev, tripId]);
       showToast('SOS Alert marked as resolved');
     } catch (err) {
       console.error('Could not update trip in DynamoDB:', err);
@@ -426,7 +441,6 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     feePaid?: boolean;
     feeReceiptId?: string;
     feeValidUntil?: string | null;
-    unlock?: boolean;
   }) => {
     const patch: {
       userId: string;
@@ -460,49 +474,35 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       patch.failedAttempts = 0;
       patch.lockedUntil = null;
     }
-    if (userData.unlock) {
-      patch.failedAttempts = 0;
-      patch.lockedUntil = null;
-    }
 
     const { errors } = await client.models.UserProfile.update(patch);
     if (errors?.length) throw new Error(errors[0].message);
   };
 
-  const handleBulkUpsertFeeUser = async (payload: {
-    existingUserId?: string;
-    loginId: string;
-    fullName: string;
-    phone?: string;
-    assignedBusId?: string;
-    feePaid: boolean;
-    feeReceiptId?: string;
-    feeValidUntil?: string | null;
-    pinHash?: string;
-  }) => {
-    if (payload.existingUserId) {
+  // Touches only the lockout fields so profile and fee data stay intact
+  const handleUnlockUser = async (userId: string) => {
+    const { errors } = await client.models.UserProfile.update({
+      userId,
+      failedAttempts: 0,
+      lockedUntil: null,
+    });
+    if (errors?.length) throw new Error(errors[0].message);
+  };
+
+  const handleBulkUpsertFeeUser = async (payload: FeeUpsertPayload) => {
+    if (payload.kind === 'update') {
       const { errors } = await client.models.UserProfile.update({
-        userId: payload.existingUserId,
-        fullName: payload.fullName,
-        phone: payload.phone ?? null,
-        assignedBusId: payload.assignedBusId ?? null,
-        feePaid: payload.feePaid,
-        feeReceiptId: payload.feeReceiptId ?? null,
-        feeValidUntil: payload.feeValidUntil ?? null,
+        userId: payload.userId,
+        ...payload.changes,
       });
       if (errors?.length) throw new Error(errors[0].message);
-    } else if (payload.pinHash) {
+    } else {
       const { errors } = await client.models.UserProfile.create({
+        ...payload.values,
         userId: generateSecureId('usr'),
         loginId: payload.loginId,
         pinHash: payload.pinHash,
-        fullName: payload.fullName,
         role: 'student',
-        phone: payload.phone ?? null,
-        assignedBusId: payload.assignedBusId ?? 'BUS_01',
-        feePaid: payload.feePaid,
-        feeReceiptId: payload.feeReceiptId ?? null,
-        feeValidUntil: payload.feeValidUntil ?? null,
         failedAttempts: 0,
         lockedUntil: null,
       });
@@ -1116,6 +1116,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
             buses={buses}
             onAddUser={handleAddUser}
             onUpdateUser={handleUpdateUser}
+            onUnlockUser={handleUnlockUser}
             onBulkUpsertFeeUser={handleBulkUpsertFeeUser}
             onToggleFeePaid={handleToggleFeePaid}
             onDeleteUser={handleDeleteUser}

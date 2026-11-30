@@ -11,6 +11,7 @@ export interface SosReporterEntry {
   fullName: string;
   category: string;
   triggeredAt: string;
+  resolvedAt?: string;
 }
 
 export function parseStopsJson(raw?: string | null): RouteStop[] {

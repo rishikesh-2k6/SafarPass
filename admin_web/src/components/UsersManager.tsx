@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect, type FC, type FormEvent } from 'react';
 import type { Schema } from '../../amplify/data/resource';
 import { generateSecurePin } from '../utils/crypto';
+import type { FeeUpsertPayload } from '../utils/feeImport';
 import { isUserFeeValid } from '../utils/routeUtils';
 import { FeeBulkImportModal } from './FeeBulkImportModal';
 import {
@@ -56,19 +57,9 @@ interface UsersManagerProps {
     feePaid?: boolean;
     feeReceiptId?: string;
     feeValidUntil?: string | null;
-    unlock?: boolean;
   }) => Promise<void>;
-  onBulkUpsertFeeUser: (payload: {
-    existingUserId?: string;
-    loginId: string;
-    fullName: string;
-    phone?: string;
-    assignedBusId?: string;
-    feePaid: boolean;
-    feeReceiptId?: string;
-    feeValidUntil?: string | null;
-    pinHash?: string;
-  }) => Promise<void>;
+  onUnlockUser: (userId: string) => Promise<void>;
+  onBulkUpsertFeeUser: (payload: FeeUpsertPayload) => Promise<void>;
   onToggleFeePaid: (userId: string, currentStatus: boolean) => Promise<void>;
   onDeleteUser: (userId: string) => Promise<void>;
   onBulkDeleteUsers: (userIds: string[]) => Promise<void>;
@@ -80,6 +71,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
   buses,
   onAddUser,
   onUpdateUser,
+  onUnlockUser,
   onBulkUpsertFeeUser,
   onToggleFeePaid,
   onDeleteUser,
@@ -312,16 +304,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
   const handleUnlockUser = async (user: UserProfileType) => {
     try {
-      await onUpdateUser({
-        userId: user.userId,
-        loginId: user.loginId,
-        fullName: user.fullName,
-        role: user.role,
-        assignedBusId: user.assignedBusId ?? undefined,
-        parentOfStudentId: user.parentOfStudentId ?? undefined,
-        feePaid: user.feePaid ?? true,
-        unlock: true,
-      });
+      await onUnlockUser(user.userId);
       showToast(`Unlocked login access for ${user.fullName}`);
     } catch (err) {
       console.error('Failed to unlock user:', err);

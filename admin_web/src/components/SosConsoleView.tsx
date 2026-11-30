@@ -130,7 +130,9 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {activeSosTrips.map((trip) => {
               const loc = busLocations.find((l) => l.busId === trip.busId);
-              const reporters = parseSosReporters(trip.sosReporterIdsJson);
+              const reporters = parseSosReporters(trip.sosReporterIdsJson).filter(
+                (r) => !r.resolvedAt,
+              );
               const boardedCount = loc?.boardedCount ?? 0;
               return (
                 <div

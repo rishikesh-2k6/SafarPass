@@ -27,7 +27,6 @@ class _StudentScreenState extends State<StudentScreen> {
   late BusLocationData _busLocation;
   StreamSubscription<BusLocationData>? _busLocationSub;
 
-  bool _bypassGps = false; // Enforce 50m GPS proximity by default in production
   bool _isProcessingScan = false;
   bool _isSatellite = false;
   bool _isMapReady = false;
@@ -143,10 +142,7 @@ class _StudentScreenState extends State<StudentScreen> {
           _isProcessingScan = true;
         });
 
-        final result = await _boardingService.verifyAndBoard(
-          rawVal,
-          bypassGpsCheck: _bypassGps,
-        );
+        final result = await _boardingService.verifyAndBoard(rawVal);
 
         if (mounted) {
           if (result.isSuccess) {
@@ -902,48 +898,6 @@ class _StudentScreenState extends State<StudentScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.gps_fixed, size: 15, color: Color(0xFF64748B)),
-                  SizedBox(width: 6),
-                  Text(
-                    'Bypass 50m GPS (Indoor Test)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF334155),
-                    ),
-                  ),
-                ],
-              ),
-              Transform.scale(
-                scale: 0.75,
-                child: Switch(
-                  value: _bypassGps,
-                  activeTrackColor: const Color(0xFF10B981),
-                  onChanged: (val) {
-                    setState(() {
-                      _bypassGps = val;
-                    });
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-
         if (_boardingResult != null && !_boardingResult!.isSuccess)
           Container(
             margin: const EdgeInsets.only(top: 10),

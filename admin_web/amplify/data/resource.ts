@@ -175,6 +175,7 @@ const schema = a
         qrPayload: a.string().required(),
         scanLat: a.float(),
         scanLng: a.float(),
+        // Deprecated and ignored; kept so already-installed apps still pass validation
         bypassGpsCheck: a.boolean(),
       })
       .returns(a.json())

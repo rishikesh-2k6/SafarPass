@@ -1,7 +1,13 @@
 import { useState, type FC, type ChangeEvent } from 'react';
 import * as XLSX from 'xlsx';
 import type { Schema } from '../../amplify/data/resource';
-import { hashPin, generateSecurePin, sanitizeCsvCell } from '../utils/crypto';
+import { hashPin, sanitizeCsvCell } from '../utils/crypto';
+import {
+  parseFeeRow,
+  type FeeUpsertPayload,
+  type ParsedFeeRow,
+} from '../utils/feeImport';
+import { isUserFeeValid } from '../utils/routeUtils';
 import {
   X,
   Upload,
@@ -17,60 +23,9 @@ type BusType = Schema['Bus']['type'];
 interface FeeBulkImportModalProps {
   users: UserProfileType[];
   buses: BusType[];
-  onUpsertUser: (payload: {
-    existingUserId?: string;
-    loginId: string;
-    fullName: string;
-    phone?: string;
-    assignedBusId?: string;
-    feePaid: boolean;
-    feeReceiptId?: string;
-    feeValidUntil?: string | null;
-    pinHash?: string;
-  }) => Promise<void>;
+  onUpsertUser: (payload: FeeUpsertPayload) => Promise<void>;
   onClose: () => void;
   onSuccess: (summary: string) => void;
-}
-
-interface ParsedFeeRow {
-  loginId: string;
-  fullName: string;
-  phone: string;
-  assignedBusId: string;
-  feePaid: boolean;
-  feeValidUntil: string | null;
-  feeReceiptId: string;
-  explicitPin: string;
-  action: 'update' | 'create' | 'invalid';
-  existingUser?: UserProfileType;
-  resolvedPin?: string;
-  error?: string;
-}
-
-function normalizeHeader(h: string): string {
-  return h.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function parseFeeBoolean(raw: unknown): boolean {
-  const s = String(raw ?? '').trim().toLowerCase();
-  if (['unpaid', 'pending', 'false', '0', 'no', 'due'].includes(s)) return false;
-  return true;
-}
-
-function parseValidUntilIso(raw: unknown): string | null {
-  if (raw == null || raw === '') return null;
-  if (typeof raw === 'number') {
-    const dt = XLSX.SSF.parse_date_code(raw);
-    if (dt) {
-      const iso = new Date(Date.UTC(dt.y, dt.m - 1, dt.d, 23, 59, 59)).toISOString();
-      return iso;
-    }
-  }
-  const str = String(raw).trim();
-  if (!str) return null;
-  const parsed = Date.parse(str.length === 10 ? `${str}T23:59:59Z` : str);
-  if (Number.isNaN(parsed)) return null;
-  return new Date(parsed).toISOString();
 }
 
 export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
@@ -102,129 +57,14 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
 
     const defaultBusId = buses[0]?.busId || 'BUS_01';
 
-    const parsed: ParsedFeeRow[] = rawJson.map((rawObj) => {
-      const byNorm = new Map<string, unknown>();
-      Object.entries(rawObj).forEach(([k, v]) => {
-        byNorm.set(normalizeHeader(k), v);
-      });
-
-      const loginId = String(
-        byNorm.get('loginid') ??
-          byNorm.get('id') ??
-          byNorm.get('rollno') ??
-          byNorm.get('passengerid') ??
-          byNorm.get('studentid') ??
-          '',
-      ).trim();
-
-      const fullName = String(
-        byNorm.get('fullname') ?? byNorm.get('name') ?? byNorm.get('passengername') ?? '',
-      ).trim();
-
-      const phone = String(
-        byNorm.get('phone') ?? byNorm.get('phonenumber') ?? byNorm.get('mobile') ?? '',
-      )
-        .replace(/\D/g, '')
-        .trim();
-
-      const assignedBusId = String(
-        byNorm.get('assignedbus') ?? byNorm.get('busid') ?? byNorm.get('bus') ?? defaultBusId,
-      )
-        .trim()
-        .toUpperCase();
-
-      const feePaid = parseFeeBoolean(
-        byNorm.get('feestatus') ?? byNorm.get('feepaid') ?? byNorm.get('status') ?? 'PAID',
-      );
-
-      const feeValidUntil = parseValidUntilIso(
-        byNorm.get('validuntil') ?? byNorm.get('feevaliduntil') ?? byNorm.get('expiry'),
-      );
-
-      const feeReceiptId = String(
-        byNorm.get('receiptno') ?? byNorm.get('receipt') ?? byNorm.get('feereceiptid') ?? '',
-      ).trim();
-
-      const explicitPin = String(byNorm.get('pin') ?? byNorm.get('password') ?? '')
-        .replace(/\D/g, '')
-        .slice(0, 6);
-
-      if (!loginId) {
-        return {
-          loginId: '(missing)',
-          fullName,
-          phone,
-          assignedBusId,
-          feePaid,
-          feeValidUntil,
-          feeReceiptId,
-          explicitPin,
-          action: 'invalid',
-          error: 'Missing Login ID',
-        };
-      }
-
-      const existing = users.find(
-        (u) => u.loginId.toLowerCase() === loginId.toLowerCase(),
-      );
-
-      if (existing) {
-        return {
-          loginId: existing.loginId,
-          fullName: fullName || existing.fullName,
-          phone: phone || existing.phone || '',
-          assignedBusId: assignedBusId || existing.assignedBusId || defaultBusId,
-          feePaid,
-          feeValidUntil,
-          feeReceiptId,
-          explicitPin,
-          action: 'update',
-          existingUser: existing,
-        };
-      }
-
-      if (!fullName) {
-        return {
-          loginId,
-          fullName: '',
-          phone,
-          assignedBusId,
-          feePaid,
-          feeValidUntil,
-          feeReceiptId,
-          explicitPin,
-          action: 'invalid',
-          error: 'New passenger requires Full Name',
-        };
-      }
-
-      // First 6 digits of Phone Number as initial PIN when no PIN is explicitly provided
-      const phonePin = phone.length >= 6 ? phone.slice(0, 6) : '';
-      const resolvedPin =
-        /^\d{4,6}$/.test(explicitPin)
-          ? explicitPin
-          : /^\d{6}$/.test(phonePin)
-          ? phonePin
-          : generateSecurePin();
-
-      return {
-        loginId,
-        fullName,
-        phone,
-        assignedBusId: assignedBusId || defaultBusId,
-        feePaid,
-        feeValidUntil,
-        feeReceiptId,
-        explicitPin,
-        resolvedPin,
-        action: 'create',
-      };
-    });
+    const parsed = rawJson.map((rawObj) => parseFeeRow(rawObj, users, defaultBusId));
 
     setRows(parsed);
   };
 
   const validRows = rows.filter((r) => r.action !== 'invalid');
+  // Skipped rows first so their reasons stay visible in the 60-row preview
+  const previewRows = [...rows.filter((r) => r.action === 'invalid'), ...validRows].slice(0, 60);
   const updateCount = rows.filter((r) => r.action === 'update').length;
   const createCount = rows.filter((r) => r.action === 'create').length;
   const invalidCount = rows.filter((r) => r.action === 'invalid').length;
@@ -243,26 +83,26 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
       for (const row of validRows) {
         if (row.action === 'update' && row.existingUser) {
           await onUpsertUser({
-            existingUserId: row.existingUser.userId,
-            loginId: row.existingUser.loginId,
-            fullName: row.fullName,
-            phone: row.phone || undefined,
-            assignedBusId: row.assignedBusId || undefined,
-            feePaid: row.feePaid,
-            feeReceiptId: row.feeReceiptId || undefined,
-            feeValidUntil: row.feeValidUntil,
+            kind: 'update',
+            userId: row.existingUser.userId,
+            changes: row.changes,
           });
-        } else if (row.action === 'create' && row.resolvedPin) {
+        } else if (
+          row.action === 'create' &&
+          row.resolvedPin &&
+          row.feePaid !== undefined
+        ) {
           const pinHash = await hashPin(row.resolvedPin);
           await onUpsertUser({
+            kind: 'create',
             loginId: row.loginId,
-            fullName: row.fullName,
-            phone: row.phone || undefined,
-            assignedBusId: row.assignedBusId,
-            feePaid: row.feePaid,
-            feeReceiptId: row.feeReceiptId || undefined,
-            feeValidUntil: row.feeValidUntil,
             pinHash,
+            values: {
+              ...row.changes,
+              fullName: row.fullName,
+              assignedBusId: row.assignedBusId,
+              feePaid: row.feePaid,
+            },
           });
           issued.push({
             loginId: row.loginId,
@@ -333,6 +173,9 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
               <code className="font-mono text-[#eef0f5]">.xlsx</code> file with the columns below.
               Existing passengers keep their accounts while updating fee status and validity date;
               new passengers receive an initial PIN from the first 6 digits of their phone number.
+              Blank cells and missing columns leave existing values unchanged. New passengers need a
+              full name and fee status. Use PAID or UNPAID; rows with an unclear status or date are
+              skipped.
             </p>
             <div className="overflow-x-auto rounded-[8px] border border-[rgba(238,240,245,0.08)]">
               <table className="w-full text-[11px] text-left border-collapse">
@@ -416,7 +259,7 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[rgba(238,240,245,0.06)] bg-[#0b0d14]">
-                    {rows.slice(0, 60).map((r, i) => (
+                    {previewRows.map((r, i) => (
                       <tr key={`${r.loginId}-${i}`}>
                         <td className="p-2 font-medium text-[11px]">
                           {r.action === 'update' ? (
@@ -432,9 +275,17 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
                         <td className="p-2 font-mono text-[12px] text-[#eef0f5]">{r.loginId}</td>
                         <td className="p-2 text-[#eef0f5]">{r.fullName || '—'}</td>
                         <td className="p-2 font-mono text-[12px] text-[#a3a9b8]">
-                          {r.assignedBusId}
+                          {r.assignedBusId || '—'}
                         </td>
-                        <td className="p-2 text-[#a3a9b8]">{r.feePaid ? 'Paid' : 'Unpaid'}</td>
+                        <td className="p-2 text-[#a3a9b8]">
+                          {r.feePaid === undefined
+                            ? '—'
+                            : !r.feePaid
+                            ? 'Unpaid'
+                            : isUserFeeValid(r)
+                            ? 'Paid'
+                            : 'Paid (expired)'}
+                        </td>
                         <td className="p-2 font-mono text-[11px] tabular-nums text-[#7a8296]">
                           {r.feeValidUntil ? r.feeValidUntil.slice(0, 10) : '—'}
                         </td>
@@ -469,7 +320,7 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
           {invalidCount > 0 && rows.length > 0 && (
             <div className="text-[12px] text-[#e5a93b] flex items-center gap-1.5">
               <AlertTriangle size={14} strokeWidth={1.5} />
-              <span>Skipped rows had a missing login ID or missing full name.</span>
+              <span>Skipped rows will not be imported. See the reason in the Action column.</span>
             </div>
           )}
 
