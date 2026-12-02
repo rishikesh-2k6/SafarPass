@@ -1,4 +1,4 @@
-import { useState, useEffect, type FC } from 'react';
+import { useState, useEffect, useId, useRef, type FC, type KeyboardEvent } from 'react';
 import {
   MapContainer,
   TileLayer,
@@ -16,17 +16,40 @@ import {
   ArrowUp,
   ArrowDown,
   MapPin,
+  LocateFixed,
   Route,
   Loader2,
 } from 'lucide-react';
 import {
   type RouteStop,
   type PlaceSuggestion,
+  suggestPlaces,
   searchNominatimPlaces,
   reverseGeocodeStop,
   fetchOsrmRoadPolyline,
   fallbackStraightPolyline,
 } from '../utils/routeUtils';
+
+const DEFAULT_CENTER: [number, number] = [16.4632, 80.5064];
+const MIN_SUGGEST_CHARS = 3;
+const SUGGEST_DELAY_MS = 350;
+
+type Coords = { lat: number; lng: number };
+
+interface SearchResults {
+  query: string;
+  items: PlaceSuggestion[];
+  message: string | null;
+}
+
+const EMPTY_RESULTS: SearchResults = { query: '', items: [], message: null };
+
+function formatDistance(from: Coords, to: Coords): string {
+  const meters = L.latLng(from.lat, from.lng).distanceTo([to.lat, to.lng]);
+  return meters < 995
+    ? `${Math.round(meters / 10) * 10} m`
+    : `${(meters / 1000).toFixed(meters < 10000 ? 1 : 0)} km`;
+}
 
 interface RouteStopEditorProps {
   stops: RouteStop[];
@@ -72,12 +95,83 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
   onChange,
 }) => {
   const [searchText, setSearchText] = useState('');
-  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [results, setResults] = useState<SearchResults>(EMPTY_RESULTS);
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [isSearching, setIsSearching] = useState(false);
+  const [userLocation, setUserLocation] = useState<Coords | null>(null);
+  const [locationStatus, setLocationStatus] = useState<
+    'idle' | 'locating' | 'ready' | 'unavailable'
+  >('idle');
+  const requestRef = useRef<AbortController | null>(null);
+  const listboxId = useId();
   const [isRouting, setIsRouting] = useState(false);
   const [focusPoint, setFocusPoint] = useState<[number, number] | null>(
     stops[0] ? [stops[0].lat, stops[0].lng] : null,
   );
+
+  // Favour the admin's location, then the latest stop, then the campus
+  const lastStop = stops[stops.length - 1];
+  const nearLat = userLocation?.lat ?? lastStop?.lat ?? DEFAULT_CENTER[0];
+  const nearLng = userLocation?.lng ?? lastStop?.lng ?? DEFAULT_CENTER[1];
+  const query = searchText.trim();
+
+  useEffect(() => {
+    // Cancel anything still running for the previous text
+    requestRef.current?.abort();
+    if (query.length < MIN_SUGGEST_CHARS) return;
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const timer = window.setTimeout(async () => {
+      if (controller.signal.aborted) return;
+      let next: SearchResults;
+      try {
+        const items = await suggestPlaces(
+          query,
+          { lat: nearLat, lng: nearLng },
+          controller.signal,
+        );
+        next = {
+          query,
+          items,
+          message: items.length === 0 ? 'No suggestions. Press Enter for a full search.' : null,
+        };
+      } catch {
+        next = {
+          query,
+          items: [],
+          message: 'Suggestions unavailable. Press Enter for a full search.',
+        };
+      }
+      // Ignore replies to text that has since changed
+      if (controller.signal.aborted) return;
+      setResults(next);
+      setActiveIndex(-1);
+    }, SUGGEST_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+      requestRef.current?.abort();
+    };
+  }, [query, nearLat, nearLng]);
+
+  // Asked for on first use of the search box, not when the form opens
+  const requestUserLocation = () => {
+    if (locationStatus === 'locating' || locationStatus === 'ready') return;
+    if (!navigator.geolocation) {
+      setLocationStatus('unavailable');
+      return;
+    }
+    setLocationStatus('locating');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setUserLocation({ lat: coords.latitude, lng: coords.longitude });
+        setLocationStatus('ready');
+      },
+      () => setLocationStatus('unavailable'),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  };
 
   const reindexAndSync = async (
     nextStops: RouteStop[],
@@ -98,15 +192,66 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
   };
 
   const handleSearch = async () => {
-    if (searchText.trim().length < 2) return;
+    if (query.length < 2 || isSearching) return;
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
     setIsSearching(true);
+    setIsOpen(true);
+    setActiveIndex(-1);
     try {
-      const found = await searchNominatimPlaces(searchText);
-      setSuggestions(found);
+      const items = await searchNominatimPlaces(
+        query,
+        { lat: nearLat, lng: nearLng },
+        controller.signal,
+      );
+      if (!controller.signal.aborted) {
+        setResults({
+          query,
+          items,
+          message:
+            items.length === 0
+              ? 'No places found. Try another name or click the map.'
+              : null,
+        });
+      }
     } catch {
-      setSuggestions([]);
+      if (!controller.signal.aborted) {
+        setResults({
+          query,
+          items: [],
+          message: 'Search failed. Try again or click the map.',
+        });
+      }
     } finally {
       setIsSearching(false);
+    }
+  };
+
+  const handleSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const active = showDropdown ? results.items[activeIndex] : undefined;
+      if (active) {
+        handleAddStop(active.shortName, active.lat, active.lng);
+      } else {
+        handleSearch();
+      }
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+      setActiveIndex(-1);
+    } else if (
+      (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
+      results.items.length > 0 &&
+      query.length >= 2
+    ) {
+      e.preventDefault();
+      setIsOpen(true);
+      const count = results.items.length;
+      setActiveIndex((prev) =>
+        e.key === 'ArrowDown' ? (prev + 1) % count : prev <= 0 ? count - 1 : prev - 1,
+      );
     }
   };
 
@@ -116,7 +261,9 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
       { order: stops.length + 1, name, lat, lng },
     ];
     setFocusPoint([lat, lng]);
-    setSuggestions([]);
+    setResults(EMPTY_RESULTS);
+    setIsOpen(false);
+    setActiveIndex(-1);
     setSearchText('');
     await reindexAndSync(next, next.length >= 2);
   };
@@ -165,7 +312,18 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
     polyline.length >= 2 ? polyline : fallbackStraightPolyline(stops);
   const initialCenter: [number, number] = stops[0]
     ? [stops[0].lat, stops[0].lng]
-    : [16.4632, 80.5064];
+    : DEFAULT_CENTER;
+
+  const isLoading =
+    isSearching || (query.length >= MIN_SUGGEST_CHARS && results.query !== query);
+  const statusMessage =
+    results.query === query && !isLoading
+      ? results.message
+      : isLoading && results.items.length === 0
+      ? 'Searching for places…'
+      : null;
+  const showDropdown =
+    isOpen && query.length >= 2 && (results.items.length > 0 || statusMessage !== null);
 
   return (
     <div className="space-y-3 p-4 rounded-xl bg-[#0e1118] border border-[rgba(238,240,245,0.08)]">
@@ -193,7 +351,12 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
         )}
       </div>
 
-      <div className="relative">
+      <div
+        className="relative"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setIsOpen(false);
+        }}
+      >
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search
@@ -204,13 +367,27 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
             <input
               type="text"
               value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleSearch();
-                }
+              onChange={(e) => {
+                const next = e.target.value;
+                setSearchText(next);
+                setIsOpen(true);
+                setActiveIndex(-1);
+                if (next.trim().length < MIN_SUGGEST_CHARS) setResults(EMPTY_RESULTS);
               }}
+              onFocus={() => {
+                setIsOpen(true);
+                requestUserLocation();
+              }}
+              onKeyDown={handleSearchKeyDown}
+              role="combobox"
+              aria-label="Search place or stop"
+              aria-autocomplete="list"
+              aria-expanded={showDropdown}
+              aria-controls={listboxId}
+              aria-activedescendant={
+                showDropdown && activeIndex >= 0 ? `${listboxId}-${activeIndex}` : undefined
+              }
+              autoComplete="off"
               placeholder="Search place or stop"
               className="w-full h-9 pl-9 pr-3 text-xs bg-[#1a1e28] border border-[rgba(238,240,245,0.1)] rounded-lg text-[#eef0f5]"
             />
@@ -221,7 +398,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
             disabled={isSearching}
             className="btn-secondary h-9 px-3 text-xs shrink-0"
           >
-            {isSearching ? (
+            {isLoading ? (
               <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
             ) : (
               <Plus size={14} strokeWidth={1.5} />
@@ -230,22 +407,76 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
           </button>
         </div>
 
-        {suggestions.length > 0 && (
-          <div className="mt-1.5 rounded-lg bg-[#11141c] border border-[rgba(238,240,245,0.14)] divide-y divide-[rgba(238,240,245,0.06)] max-h-40 overflow-y-auto z-20">
-            {suggestions.map((s, idx) => (
-              <button
-                key={`${s.lat}-${s.lng}-${idx}`}
-                type="button"
-                onClick={() => handleAddStop(s.shortName, s.lat, s.lng)}
-                className="w-full text-left px-3 py-2 text-xs hover:bg-[#1a1e28] flex items-center justify-between gap-2"
+        {/* Sits above Leaflet's controls, which use z-index values up to 1000 */}
+        {showDropdown && (
+          <div className="absolute left-0 right-0 top-full mt-1.5 z-[1100] rounded-lg bg-[#11141c] border border-[rgba(238,240,245,0.14)] shadow-lg max-h-60 overflow-y-auto">
+            {results.items.length > 0 && (
+              <div
+                id={listboxId}
+                role="listbox"
+                aria-label="Place suggestions"
+                className="divide-y divide-[rgba(238,240,245,0.06)]"
               >
-                <span className="text-[#eef0f5] truncate">{s.displayName}</span>
-                <span className="text-xs text-[#10b981] shrink-0">Add</span>
-              </button>
-            ))}
+                {results.items.map((s, idx) => (
+                  <button
+                    key={`${s.lat}-${s.lng}-${idx}`}
+                    id={`${listboxId}-${idx}`}
+                    type="button"
+                    role="option"
+                    aria-selected={idx === activeIndex}
+                    tabIndex={-1}
+                    ref={(el) => {
+                      if (el && idx === activeIndex) el.scrollIntoView({ block: 'nearest' });
+                    }}
+                    // Keep focus in the search box so the list stays open for the click
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleAddStop(s.shortName, s.lat, s.lng)}
+                    className={`w-full text-left px-3 py-2 text-xs hover:bg-[#1a1e28] flex items-center justify-between gap-3 ${
+                      idx === activeIndex ? 'bg-[#1a1e28]' : ''
+                    }`}
+                  >
+                    <span className="text-[#eef0f5] truncate" title={s.displayName}>
+                      {s.displayName}
+                    </span>
+                    <span className="flex items-center gap-2.5 shrink-0">
+                      {userLocation && (
+                        <span className="text-[#7a8296] tabular-nums">
+                          {formatDistance(userLocation, s)}
+                        </span>
+                      )}
+                      <span className="text-[#10b981]">Add</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {statusMessage && (
+              <div role="status" className="px-3 py-2 text-xs text-[#7a8296]">
+                {statusMessage}
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {locationStatus !== 'idle' && (
+        <div className="text-xs text-[#7a8296] flex items-center gap-1.5">
+          <LocateFixed
+            size={13}
+            strokeWidth={1.5}
+            className={locationStatus === 'ready' ? 'text-[#10b981]' : ''}
+          />
+          <span>
+            {locationStatus === 'ready'
+              ? 'Suggesting places near your location'
+              : locationStatus === 'locating'
+              ? 'Finding your location…'
+              : `Location unavailable. Suggesting places near ${
+                  lastStop ? 'the last stop' : 'campus'
+                }.`}
+          </span>
+        </div>
+      )}
 
       <div className="rounded-lg overflow-hidden border border-[rgba(238,240,245,0.08)] h-56 relative">
         <MapContainer

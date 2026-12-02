@@ -105,16 +105,83 @@ export interface PlaceSuggestion {
   lng: number;
 }
 
+/** Rounds to about 1 km: enough to rank nearby places without sharing an exact position. */
+function toApproxCoord(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/**
+ * Search-as-you-type suggestions that favour places near `near`.
+ * Uses Photon because Nominatim's usage policy forbids autocomplete.
+ */
+export async function suggestPlaces(
+  query: string,
+  near: { lat: number; lng: number },
+  signal?: AbortSignal,
+): Promise<PlaceSuggestion[]> {
+  const params = new URLSearchParams({
+    q: query.trim(),
+    limit: '6',
+    lang: 'en',
+    lat: String(toApproxCoord(near.lat)),
+    lon: String(toApproxCoord(near.lng)),
+    zoom: '12',
+  });
+  const resp = await fetch(`https://photon.komoot.io/api/?${params}`, { signal });
+  if (!resp.ok) throw new Error(`Place suggestions failed (${resp.status})`);
+  const data = (await resp.json()) as {
+    features?: Array<{
+      geometry?: { coordinates?: [number, number] };
+      properties?: Record<string, unknown>;
+    }>;
+  };
+
+  return (data.features ?? []).flatMap((feature) => {
+    const [lng, lat] = feature.geometry?.coordinates ?? [];
+    if (
+      typeof lat !== 'number' ||
+      typeof lng !== 'number' ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng)
+    ) {
+      return [];
+    }
+    const text = (key: string) => String(feature.properties?.[key] ?? '').trim();
+    const street = [text('housenumber'), text('street')].filter(Boolean).join(' ');
+    const parts = [
+      text('name'),
+      street,
+      text('locality'),
+      text('district'),
+      text('city'),
+      text('state'),
+    ].filter((part, idx, all) => part !== '' && all.indexOf(part) === idx);
+    if (parts.length === 0) return [];
+    return [{ displayName: parts.join(', '), shortName: parts[0], lat, lng }];
+  });
+}
+
+/** Full search, only for explicit submits. Results near `near` rank higher. */
 export async function searchNominatimPlaces(
   query: string,
+  near: { lat: number; lng: number },
+  signal?: AbortSignal,
 ): Promise<PlaceSuggestion[]> {
   const clean = query.trim();
   if (clean.length < 2) return [];
-  const resp = await fetch(
-    `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(clean)}`,
-    { headers: { Accept: 'application/json' } },
-  );
-  if (!resp.ok) return [];
+  const lat = toApproxCoord(near.lat);
+  const lng = toApproxCoord(near.lng);
+  const params = new URLSearchParams({
+    format: 'json',
+    limit: '5',
+    q: clean,
+    viewbox: [lng - 0.5, lat + 0.5, lng + 0.5, lat - 0.5].map((v) => v.toFixed(2)).join(','),
+  });
+  const resp = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+    headers: { Accept: 'application/json' },
+    signal,
+  });
+  if (!resp.ok) throw new Error(`Place search failed (${resp.status})`);
   const rows = (await resp.json()) as Array<{
     display_name?: string;
     lat?: string;
