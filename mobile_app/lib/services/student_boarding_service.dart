@@ -53,7 +53,7 @@ class BusLocationData {
   });
 
   factory BusLocationData.initial({
-    String busId = 'BUS_01',
+    String busId = '',
     String destination = '',
     String? stopsJson,
     String? routePolylineJson,
@@ -77,7 +77,7 @@ class BusLocationData {
   factory BusLocationData.fromJson(Map<String, dynamic> json) {
     final String? updatedAtStr = json['updatedAt'] as String?;
     return BusLocationData(
-      busId: json['busId'] as String? ?? 'BUS_01',
+      busId: json['busId'] as String? ?? '',
       tripId: json['tripId'] as String? ?? '',
       lat: (json['lat'] as num?)?.toDouble() ?? 16.4632,
       lng: (json['lng'] as num?)?.toDouble() ?? 80.5064,

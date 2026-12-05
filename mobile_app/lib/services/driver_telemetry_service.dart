@@ -20,17 +20,6 @@ class DriverTelemetryService {
     currentDestination = session.destination ?? '';
   }
 
-  static const List<Map<String, double>> simulatedCampusCoordinates = [
-    {'lat': 16.4632, 'lng': 80.5064, 'speed': 20.0, 'heading': 45.0},
-    {'lat': 16.4645, 'lng': 80.5080, 'speed': 25.0, 'heading': 60.0},
-    {'lat': 16.4660, 'lng': 80.5095, 'speed': 30.0, 'heading': 90.0},
-    {'lat': 16.4682, 'lng': 80.5105, 'speed': 28.0, 'heading': 120.0},
-    {'lat': 16.4700, 'lng': 80.5090, 'speed': 22.0, 'heading': 180.0},
-    {'lat': 16.4685, 'lng': 80.5060, 'speed': 26.0, 'heading': 240.0},
-    {'lat': 16.4665, 'lng': 80.5045, 'speed': 24.0, 'heading': 270.0},
-    {'lat': 16.4640, 'lng': 80.5052, 'speed': 18.0, 'heading': 330.0},
-  ];
-
   String? activeTripId;
   bool isTripActive = false;
   String currentQrPayload = '';
@@ -53,28 +42,6 @@ class DriverTelemetryService {
   final ValueNotifier<String> gpsStatus =
       ValueNotifier<String>('Acquiring GPS signal...');
 
-  bool _simulateMovement = false;
-  bool get simulateMovement => _simulateMovement;
-  set simulateMovement(bool value) {
-    _simulateMovement = value;
-    if (!isTripActive) return;
-
-    if (value) {
-      _positionSubscription?.cancel();
-      _positionSubscription = null;
-      _gpsWatchdogTimer?.cancel();
-      _gpsWatchdogTimer = null;
-      gpsStatus.value = 'Simulated Campus Loop';
-      _startSimulatedTimer();
-    } else {
-      _simulatedTimer?.cancel();
-      _simulatedTimer = null;
-      _enableLiveGpsSafe();
-    }
-  }
-
-  int _simulatedIndex = 0;
-  Timer? _simulatedTimer;
   Timer? _gpsWatchdogTimer;
   Timer? _qrTimer;
   StreamSubscription<Position>? _positionSubscription;
@@ -125,19 +92,6 @@ class DriverTelemetryService {
 
     if (permission == LocationPermission.deniedForever) {
       throw 'Location permission is permanently denied. Please enable it in device app settings.';
-    }
-  }
-
-  Future<void> _enableLiveGpsSafe() async {
-    try {
-      await ensureLocationPermission();
-      if (!_isDisposed && isTripActive && !_simulateMovement) {
-        _startGpsStream();
-      }
-    } catch (e) {
-      if (!_isDisposed) {
-        gpsStatus.value = 'GPS Unavailable: $e';
-      }
     }
   }
 
@@ -239,10 +193,8 @@ class DriverTelemetryService {
       throw 'Missing Bus QR signing secret for $busId. Contact fleet admin.';
     }
 
-    if (!_simulateMovement) {
-      await ensureLocationPermission();
-      await _captureInitialRealGps();
-    }
+    await ensureLocationPermission();
+    await _captureInitialRealGps();
 
     final String cleanDest = (destination ?? currentDestination).trim();
     final String resolvedDirection =
@@ -296,13 +248,7 @@ class DriverTelemetryService {
       _generateRotatingQr();
     });
 
-    if (_simulateMovement) {
-      gpsStatus.value = 'Simulated Campus Loop';
-      _startSimulatedTimer();
-    } else {
-      _startGpsStream();
-    }
-
+    _startGpsStream();
     _subscribeToBusLocationUpdates();
   }
 
@@ -378,7 +324,7 @@ class DriverTelemetryService {
     // Watchdog timer: ensures GPS still broadcasts every 4s even if OS/OEM
     // battery rules pause the continuous stream while stationary or indoors.
     _gpsWatchdogTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
-      if (_isDisposed || !isTripActive || _simulateMovement) return;
+      if (_isDisposed || !isTripActive) return;
       final DateTime now = DateTime.now();
       if (_lastGpsMutationTime == null ||
           now.difference(_lastGpsMutationTime!).inMilliseconds >= 4000) {
@@ -417,28 +363,6 @@ class DriverTelemetryService {
         currentHeading,
       );
     }
-  }
-
-  void _startSimulatedTimer() {
-    _simulatedTimer?.cancel();
-    _simulatedTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
-      final coord = simulatedCampusCoordinates[
-          _simulatedIndex % simulatedCampusCoordinates.length];
-      _simulatedIndex++;
-      currentLat = coord['lat']!;
-      currentLng = coord['lng']!;
-      currentSpeed = coord['speed']!;
-      currentHeading = coord['heading']!;
-      if (!_isDisposed) {
-        gpsStatus.value = 'Simulated Campus Loop';
-      }
-      await _sendBusLocationMutation(
-        currentLat,
-        currentLng,
-        currentSpeed,
-        currentHeading,
-      );
-    });
   }
 
   Future<void> _sendBusLocationMutation(
@@ -638,8 +562,6 @@ class DriverTelemetryService {
     _positionSubscription = null;
     _gpsWatchdogTimer?.cancel();
     _gpsWatchdogTimer = null;
-    _simulatedTimer?.cancel();
-    _simulatedTimer = null;
     _qrTimer?.cancel();
     _qrTimer = null;
     _subscription?.cancel();

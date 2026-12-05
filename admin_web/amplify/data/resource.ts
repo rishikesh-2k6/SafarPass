@@ -40,6 +40,9 @@ const schema = a
         phone: a.string(),
         assignedBusId: a.string(),
         parentOfStudentId: a.string(),
+        // JSON {name, lat, lng} copied from the bus route when assigned
+        pickupStopJson: a.string(),
+        dropStopJson: a.string(),
         feePaid: a.boolean().default(true),
         feeReceiptId: a.string(),
         feeValidUntil: a.datetime(),
@@ -58,6 +61,8 @@ const schema = a
         destination: a.string(),
         tripDirection: a.string(),
         distanceKm: a.float().default(0),
+        // JSON [[lat, lng], ...] of the path driven, appended by transitGateway
+        pathJson: a.string(),
         sosCategory: a.string(),
         sosTriggerSource: a.string(),
         sosReporterIdsJson: a.string(),

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, type FC } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, type FC } from 'react';
 import { generateClient } from 'aws-amplify/data';
 import type { Schema } from '../amplify/data/resource';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
@@ -11,7 +11,7 @@ import {
   Radio,
   CheckCircle,
   Navigation,
-  Database,
+  RefreshCw,
   LogOut,
   ShieldAlert,
   ArrowUpRight,
@@ -28,6 +28,7 @@ import {
   parsePolylineJson,
   parseSosReporters,
   fallbackStraightPolyline,
+  toLocalDateKey,
 } from './utils/routeUtils';
 import {
   hashPin,
@@ -74,14 +75,14 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [mapLayer, setMapLayer] = useState<'street' | 'satellite'>('street');
   const [globalToast, setGlobalToast] = useState<string | null>(null);
-  const [todayPrefix, setTodayPrefix] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10),
-  );
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [todayLocalKey, setTodayLocalKey] = useState<string>(() => toLocalDateKey());
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(
-      () => setTodayPrefix(new Date().toISOString().slice(0, 10)),
+      () => setTodayLocalKey(toLocalDateKey()),
       60000,
     );
     return () => {
@@ -100,53 +101,146 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     toastTimerRef.current = window.setTimeout(() => setGlobalToast(null), 3500);
   };
 
-  // Real-time observeQuery subscriptions (authenticated as ADMINS)
+  // Paginated snapshot fetch backs up AppSync WebSocket subscriptions so IAM Lambda writes
+  // (trip start/location/boarding) always appear promptly even after tab sleep or reconnects.
+  const syncFleetSnapshot = useCallback(async () => {
+    try {
+      async function listAll<T>(
+        fetcher: (args: { limit: number; nextToken?: string | null }) => Promise<{
+          data: T[];
+          nextToken?: string | null;
+        }>,
+      ): Promise<T[]> {
+        const collected: T[] = [];
+        let token: string | null | undefined = undefined;
+        let guard = 0;
+        do {
+          const res = await fetcher({ limit: 500, nextToken: token });
+          if (Array.isArray(res.data)) collected.push(...res.data);
+          token = res.nextToken;
+          guard += 1;
+        } while (token && guard < 10);
+        return collected;
+      }
+
+      const [busRows, locRows, tripRows, attRows, userRows] = await Promise.all([
+        listAll<BusType>((args) => client.models.Bus.list(args)),
+        listAll<BusLocationType>((args) => client.models.BusLocation.list(args)),
+        listAll<TripType>((args) => client.models.Trip.list(args)),
+        listAll<AttendanceLogType>((args) => client.models.AttendanceLog.list(args)),
+        listAll<UserProfileType>((args) => client.models.UserProfile.list(args)),
+      ]);
+
+      setBuses([...busRows].sort((a, b) => a.busId.localeCompare(b.busId)));
+      setBusLocations([...locRows]);
+      setTrips([...tripRows]);
+      setAttendanceLogs(
+        [...attRows].sort((a, b) =>
+          (b.scannedAt ?? '').localeCompare(a.scannedAt ?? ''),
+        ),
+      );
+      setUsers(
+        [...userRows].sort(
+          (a, b) =>
+            a.role.localeCompare(b.role) || a.fullName.localeCompare(b.fullName),
+        ),
+      );
+      setLastSyncedAt(new Date());
+    } catch (err) {
+      console.error('Snapshot sync error', err);
+    }
+  }, []);
+
+  const handleManualSync = async () => {
+    setIsSyncing(true);
+    try {
+      await syncFleetSnapshot();
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Real-time observeQuery subscriptions + 5s polling & tab-focus reconciliation
   useEffect(() => {
+    const initialSyncTimer = window.setTimeout(() => {
+      void syncFleetSnapshot();
+    }, 0);
+
     const subBus = client.models.Bus.observeQuery().subscribe({
-      next: ({ items }) =>
-        setBuses([...items].sort((a, b) => a.busId.localeCompare(b.busId))),
+      next: ({ items }) => {
+        setBuses([...items].sort((a, b) => a.busId.localeCompare(b.busId)));
+        setLastSyncedAt(new Date());
+      },
       error: (err) => console.error('Bus observeQuery error', err),
     });
 
     const subBusLoc = client.models.BusLocation.observeQuery().subscribe({
-      next: ({ items }) => setBusLocations([...items]),
+      next: ({ items }) => {
+        setBusLocations([...items]);
+        setLastSyncedAt(new Date());
+      },
       error: (err) => console.error('BusLocation observeQuery error', err),
     });
 
     const subTrip = client.models.Trip.observeQuery().subscribe({
-      next: ({ items }) => setTrips([...items]),
+      next: ({ items }) => {
+        setTrips([...items]);
+        setLastSyncedAt(new Date());
+      },
       error: (err) => console.error('Trip observeQuery error', err),
     });
 
     const subAttendance = client.models.AttendanceLog.observeQuery().subscribe({
-      next: ({ items }) =>
+      next: ({ items }) => {
         setAttendanceLogs(
           [...items].sort((a, b) =>
             (b.scannedAt ?? '').localeCompare(a.scannedAt ?? ''),
           ),
-        ),
+        );
+        setLastSyncedAt(new Date());
+      },
       error: (err) => console.error('AttendanceLog observeQuery error', err),
     });
 
     const subUsers = client.models.UserProfile.observeQuery().subscribe({
-      next: ({ items }) =>
+      next: ({ items }) => {
         setUsers(
           [...items].sort(
             (a, b) =>
               a.role.localeCompare(b.role) || a.fullName.localeCompare(b.fullName),
           ),
-        ),
+        );
+        setLastSyncedAt(new Date());
+      },
       error: (err) => console.error('UserProfile observeQuery error', err),
     });
 
+    const pollId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncFleetSnapshot();
+      }
+    }, 5000);
+
+    const handleWakeSync = () => {
+      if (document.visibilityState === 'visible') {
+        void syncFleetSnapshot();
+      }
+    };
+    window.addEventListener('focus', handleWakeSync);
+    document.addEventListener('visibilitychange', handleWakeSync);
+
     return () => {
+      window.clearTimeout(initialSyncTimer);
+      window.clearInterval(pollId);
+      window.removeEventListener('focus', handleWakeSync);
+      document.removeEventListener('visibilitychange', handleWakeSync);
       subBus.unsubscribe();
       subBusLoc.unsubscribe();
       subTrip.unsubscribe();
       subAttendance.unsubscribe();
       subUsers.unsubscribe();
     };
-  }, []);
+  }, [syncFleetSnapshot]);
 
   // Emergency SOS list
   const activeSosTrips = useMemo(() => {
@@ -359,6 +453,13 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     tripId: string,
     passenger: UserProfileType,
   ) => {
+    const alreadyBoarded = attendanceLogs.some(
+      (log) => log.tripId === tripId && log.studentId === passenger.loginId,
+    );
+    if (alreadyBoarded) {
+      showToast(`${passenger.fullName} is already marked boarded on this trip.`);
+      return;
+    }
     const loc = busLocations.find((l) => l.busId === busId);
     const { errors } = await client.models.AttendanceLog.create({
       tripId,
@@ -405,6 +506,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     phone?: string;
     assignedBusId?: string;
     parentOfStudentId?: string;
+    pickupStopJson?: string | null;
+    dropStopJson?: string | null;
     feePaid?: boolean;
     feeReceiptId?: string;
     feeValidUntil?: string | null;
@@ -420,6 +523,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       phone: userData.phone,
       assignedBusId: userData.assignedBusId,
       parentOfStudentId: userData.parentOfStudentId,
+      pickupStopJson: userData.pickupStopJson ?? null,
+      dropStopJson: userData.dropStopJson ?? null,
       feePaid: userData.feePaid ?? true,
       feeReceiptId: userData.feeReceiptId,
       feeValidUntil: userData.feeValidUntil ?? null,
@@ -438,6 +543,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     phone?: string;
     assignedBusId?: string;
     parentOfStudentId?: string;
+    pickupStopJson?: string | null;
+    dropStopJson?: string | null;
     feePaid?: boolean;
     feeReceiptId?: string;
     feeValidUntil?: string | null;
@@ -451,6 +558,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       phone?: string | null;
       assignedBusId?: string | null;
       parentOfStudentId?: string | null;
+      pickupStopJson?: string | null;
+      dropStopJson?: string | null;
       feePaid: boolean;
       feeReceiptId?: string | null;
       feeValidUntil?: string | null;
@@ -464,6 +573,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       phone: userData.phone ?? null,
       assignedBusId: userData.assignedBusId ?? null,
       parentOfStudentId: userData.parentOfStudentId ?? null,
+      pickupStopJson: userData.pickupStopJson ?? null,
+      dropStopJson: userData.dropStopJson ?? null,
       feePaid: userData.feePaid ?? true,
       feeReceiptId: userData.feeReceiptId ?? null,
       feeValidUntil: userData.feeValidUntil ?? null,
@@ -536,90 +647,28 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     if (errors?.length) throw new Error(errors[0].message);
   };
 
-  // Seed Sample Campus Data with hashed PINs & cryptographic QR secret
-  const handleSeedSampleData = async () => {
-    const hasBus01 = buses.some((b) => b.busId === 'BUS_01');
-    if (!hasBus01) {
-      await client.models.Bus.create({
-        busId: 'BUS_01',
-        routeName: 'Central Campus Express',
-        capacity: 45,
-        qrSecret: generateSecureQrSecret('BUS_01'),
-        isActive: true,
-      });
-    }
-
-    const sampleUsers = [
-      {
-        loginId: 'driver_01',
-        pin: '1234',
-        fullName: 'Rajesh Sharma',
-        role: 'driver',
-        assignedBusId: 'BUS_01',
-        feePaid: true,
-      },
-      {
-        loginId: 'student_01',
-        pin: '1234',
-        fullName: 'Aarav Patel',
-        role: 'student',
-        assignedBusId: 'BUS_01',
-        feePaid: true,
-      },
-      {
-        loginId: 'student_02',
-        pin: '1234',
-        fullName: 'Sneha Reddy',
-        role: 'student',
-        assignedBusId: 'BUS_01',
-        feePaid: false,
-      },
-      {
-        loginId: '9876543210',
-        pin: '1234',
-        fullName: 'Vikram Patel',
-        role: 'parent',
-        assignedBusId: 'BUS_01',
-        parentOfStudentId: 'student_01',
-        feePaid: true,
-      },
-    ];
-
-    for (const u of sampleUsers) {
-      const exists = users.some((existing) => existing.loginId === u.loginId);
-      if (!exists) {
-        const pinHash = await hashPin(u.pin);
-        await client.models.UserProfile.create({
-          userId: generateSecureId('usr'),
-          loginId: u.loginId,
-          pinHash,
-          fullName: u.fullName,
-          role: u.role,
-          assignedBusId: u.assignedBusId,
-          parentOfStudentId: u.parentOfStudentId,
-          feePaid: u.feePaid,
-          failedAttempts: 0,
-        });
-      }
-    }
-  };
-
   // KPI Calculations
   const totalActiveBuses = useMemo(() => {
-    const activeFromTrips = new Set(
+    const activeBusIds = new Set(
       trips
         .filter((t) => t.status === 'active' || t.status === 'sos')
         .map((t) => t.busId),
     );
-    return activeFromTrips.size;
-  }, [trips]);
+    busLocations
+      .filter((l) => l.tripStatus === 'active' || l.tripStatus === 'sos')
+      .forEach((l) => activeBusIds.add(l.busId));
+    busLocations
+      .filter((l) => l.tripStatus === 'active' || l.tripStatus === 'sos')
+      .forEach((l) => activeBusIds.add(l.busId));
+    return activeBusIds.size;
+  }, [trips, busLocations]);
 
   const totalStudentsBoardedToday = useMemo(() => {
-    const todayLogs = attendanceLogs.filter((log) =>
-      (log.scannedAt ?? '').startsWith(todayPrefix),
+    const todayLogs = attendanceLogs.filter(
+      (log) => toLocalDateKey(log.scannedAt) === todayLocalKey,
     );
     return todayLogs.length;
-  }, [attendanceLogs, todayPrefix]);
+  }, [attendanceLogs, todayLocalKey]);
 
   const activeSosCount = activeSosTrips.length;
 
@@ -651,6 +700,9 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
         .filter((t) => t.status === 'active' || t.status === 'sos')
         .map((t) => t.busId),
     );
+    busLocations
+      .filter((l) => l.tripStatus === 'active' || l.tripStatus === 'sos')
+      .forEach((l) => activeBusIds.add(l.busId));
     if (activeBusIds.size > 0) {
       return busLocations.filter((l) => activeBusIds.has(l.busId));
     }
@@ -832,23 +884,30 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
         <div className="sidebar-footer">
           <div className="sync-status-row">
             <span className="live-dot" aria-hidden="true" />
-            <span>AppSync connected</span>
+            <span>
+              {lastSyncedAt
+                ? `Synced ${lastSyncedAt.toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}`
+                : 'Connecting to AppSync'}
+            </span>
           </div>
           <div className="px-2 text-[12px] text-[#7a8296] truncate" title={adminEmail}>
             {adminEmail}
           </div>
 
-          {users.length === 0 && (
-            <button
-              type="button"
-              className="btn-secondary w-full h-[32px] text-[12px]"
-              onClick={handleSeedSampleData}
-              title="Preload sample bus, driver, and passenger records"
-            >
-              <Database size={14} strokeWidth={1.5} />
-              <span>Seed sample data</span>
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn-secondary w-full h-[32px] text-[12px]"
+            onClick={handleManualSync}
+            disabled={isSyncing}
+            title="Fetch latest trips, locations, and boarding scans"
+          >
+            <RefreshCw size={14} strokeWidth={1.5} />
+            <span>{isSyncing ? 'Syncing' : 'Sync now'}</span>
+          </button>
 
           <button
             type="button"
@@ -1075,6 +1134,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
               <OperationsCalendarPanel
                 trips={trips}
                 attendanceLogs={attendanceLogs}
+                buses={buses}
+                users={users}
                 selectedBusFilter={selectedMapBusFilter}
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
@@ -1121,7 +1182,6 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
             onToggleFeePaid={handleToggleFeePaid}
             onDeleteUser={handleDeleteUser}
             onBulkDeleteUsers={handleBulkDeleteUsers}
-            onSeedSampleData={handleSeedSampleData}
           />
         )}
 

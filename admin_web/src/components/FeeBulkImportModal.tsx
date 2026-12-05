@@ -55,7 +55,7 @@ export const FeeBulkImportModal: FC<FeeBulkImportModalProps> = ({
       defval: '',
     });
 
-    const defaultBusId = buses[0]?.busId || 'BUS_01';
+    const defaultBusId = buses[0]?.busId || '';
 
     const parsed = rawJson.map((rawObj) => parseFeeRow(rawObj, users, defaultBusId));
 

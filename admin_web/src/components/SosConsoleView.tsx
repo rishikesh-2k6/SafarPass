@@ -33,9 +33,13 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
   onTriggerBuzzer,
   onResolveSos,
 }) => {
-  const [selectedBusId, setSelectedBusId] = useState<string>(buses[0]?.busId || 'BUS_01');
+  const [selectedBusId, setSelectedBusId] = useState<string>(buses[0]?.busId || '');
   const [customMessage, setCustomMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
+
+  const activeBusId = buses.some((b) => b.busId === selectedBusId)
+    ? selectedBusId
+    : buses[0]?.busId || '';
 
   const activeSosTrips = trips.filter((t) => t.status === 'sos');
   const historicalSosTrips = trips
@@ -79,7 +83,7 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <select
-            value={selectedBusId}
+            value={activeBusId}
             onChange={(e) => setSelectedBusId(e.target.value)}
             className="filter-select h-[36px]"
           >
@@ -88,7 +92,11 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
                 {b.busId} — {b.routeName}
               </option>
             ))}
-            {buses.length === 0 && <option value="BUS_01">BUS_01</option>}
+            {buses.length === 0 && (
+              <option value="" disabled>
+                No buses registered
+              </option>
+            )}
           </select>
           <input
             type="text"
@@ -99,14 +107,15 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
           />
           <button
             type="button"
-            disabled={isSending}
+            disabled={isSending || !activeBusId}
             onClick={() => {
+              if (!activeBusId) return;
               const activeForBus = trips.find(
                 (t) =>
-                  t.busId === selectedBusId &&
+                  t.busId === activeBusId &&
                   (t.status === 'active' || t.status === 'sos'),
               );
-              handleBroadcastBuzzer(selectedBusId, activeForBus?.id);
+              handleBroadcastBuzzer(activeBusId, activeForBus?.id);
             }}
             className="btn-danger-outline justify-center h-[36px]"
           >

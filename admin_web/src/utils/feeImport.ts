@@ -140,6 +140,9 @@ export function parseFeeRow(
   if (!fullName) return invalid('New passenger requires Full Name');
   if (feePaid === undefined) return invalid('New passenger requires Fee Status');
 
+  const resolvedBusId = assignedBusId || defaultBusId;
+  if (!resolvedBusId) return invalid('Assigned Bus required');
+
   // First 6 digits of Phone Number as initial PIN when no PIN is explicitly provided
   const resolvedPin = /^\d{4,6}$/.test(explicitPin)
     ? explicitPin
@@ -150,7 +153,7 @@ export function parseFeeRow(
   return {
     loginId,
     fullName,
-    assignedBusId: assignedBusId || defaultBusId,
+    assignedBusId: resolvedBusId,
     feePaid,
     feeValidUntil,
     changes,

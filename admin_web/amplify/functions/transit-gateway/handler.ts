@@ -28,6 +28,10 @@ const MAX_QR_AGE_SECONDS = 30;
 const MAX_BOARDING_DISTANCE_METERS = 50.0;
 const DEFAULT_CAMPUS_LAT = 16.4632;
 const DEFAULT_CAMPUS_LNG = 80.5064;
+// Driven-path recording: ignore GPS jitter below this, and treat bigger jumps as signal loss
+const MIN_PATH_STEP_METERS = 15;
+const MAX_PATH_STEP_METERS = 5000;
+const MAX_PATH_POINTS = 3000;
 
 let clientPromise: Promise<ReturnType<typeof generateClient<Schema>>> | null = null;
 let cachedSigningKey: string | null = null;
@@ -245,6 +249,35 @@ function buildDirectionalRoute(
   return { stopsJson, routePolylineJson, terminalName };
 }
 
+type PathPoint = [number, number];
+
+function parsePath(raw: string | null | undefined): PathPoint[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (p): p is PathPoint =>
+            Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number',
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Appends a point (about 1 m precision), halving older points to stay under the size cap. */
+function appendPathPoint(path: PathPoint[], lat: number, lng: number): PathPoint[] {
+  const round = (v: number) => Math.round(v * 1e5) / 1e5;
+  let next = [...path, [round(lat), round(lng)] as PathPoint];
+  if (next.length > MAX_PATH_POINTS) {
+    const last = next[next.length - 1];
+    next = next.filter((_, idx) => idx % 2 === 0);
+    if (next[next.length - 1] !== last) next.push(last);
+  }
+  return next;
+}
+
 function isValidCoordinate(lat: unknown, lng: unknown): boolean {
   return (
     typeof lat === 'number' &&
@@ -270,9 +303,17 @@ async function handleMobileLogin(
     return { success: false, message: 'Login ID, PIN, and valid role are required.' };
   }
 
-  const { data: profiles } = await client.models.UserProfile.listUserProfileByLoginId({
+  let { data: profiles } = await client.models.UserProfile.listUserProfileByLoginId({
     loginId,
   });
+  if (!profiles || profiles.length === 0) {
+    // Fallback for mobile auto-capitalization mismatches against stored loginId
+    const targetLower = loginId.toLowerCase();
+    const { data: allProfiles } = await client.models.UserProfile.list({ limit: 1000 });
+    profiles = (allProfiles ?? []).filter(
+      (p) => p.loginId.trim().toLowerCase() === targetLower,
+    );
+  }
 
   const user = profiles?.find((p) => p.role === role) ?? profiles?.[0];
   if (!user || user.role !== role) {
@@ -317,7 +358,7 @@ async function handleMobileLogin(
     });
   }
 
-  let effectiveBusId = user.assignedBusId || 'BUS_01';
+  let effectiveBusId = (user.assignedBusId ?? '').trim();
   let wardProfile: {
     loginId: string;
     fullName: string;
@@ -328,12 +369,19 @@ async function handleMobileLogin(
 
   let wardUserRecord: { feePaid?: boolean | null; feeValidUntil?: string | null } | null = null;
   if (role === 'parent' && user.parentOfStudentId) {
-    const { data: wardMatches } = await client.models.UserProfile.listUserProfileByLoginId({
+    let { data: wardMatches } = await client.models.UserProfile.listUserProfileByLoginId({
       loginId: user.parentOfStudentId,
     });
+    if (!wardMatches || wardMatches.length === 0) {
+      const targetLower = user.parentOfStudentId.trim().toLowerCase();
+      const { data: allProfiles } = await client.models.UserProfile.list({ limit: 1000 });
+      wardMatches = (allProfiles ?? []).filter(
+        (p) => p.loginId.trim().toLowerCase() === targetLower,
+      );
+    }
     const ward = wardMatches?.[0];
     if (ward) {
-      effectiveBusId = ward.assignedBusId || effectiveBusId;
+      effectiveBusId = (ward.assignedBusId ?? '').trim() || effectiveBusId;
       wardUserRecord = ward;
       wardProfile = {
         loginId: ward.loginId,
@@ -343,6 +391,13 @@ async function handleMobileLogin(
         feeValidUntil: ward.feeValidUntil ?? null,
       };
     }
+  }
+
+  if (!effectiveBusId) {
+    return {
+      success: false,
+      message: 'No bus is assigned to this account. Contact your transport coordinator.',
+    };
   }
 
   const { data: bus } = await client.models.Bus.get({ busId: effectiveBusId });
@@ -445,6 +500,7 @@ async function handleDriverTripAction(
       await client.models.Bus.update({ busId, destination: rawDest });
     }
 
+    const hasStartFix = isValidCoordinate(args.lat, args.lng);
     const { data: createdTrip, errors } = await client.models.Trip.create({
       busId,
       driverId,
@@ -452,6 +508,9 @@ async function handleDriverTripAction(
       destination: resolvedDestination,
       tripDirection,
       distanceKm: 0,
+      pathJson: hasStartFix
+        ? JSON.stringify(appendPathPoint([], args.lat as number, args.lng as number))
+        : null,
       startedAt: nowIso,
     });
     if (errors?.length || !createdTrip) {
@@ -488,10 +547,14 @@ async function handleDriverTripAction(
     };
 
     const { data: existingLoc } = await client.models.BusLocation.get({ busId });
-    if (existingLoc) {
-      await client.models.BusLocation.update(locPayload);
-    } else {
-      await client.models.BusLocation.create(locPayload);
+    const locWrite = existingLoc
+      ? await client.models.BusLocation.update(locPayload)
+      : await client.models.BusLocation.create(locPayload);
+    if (locWrite.errors?.length) {
+      return {
+        success: false,
+        message: `Failed to publish live bus location: ${locWrite.errors[0].message}`,
+      };
     }
 
     return {
@@ -538,10 +601,6 @@ async function handleDriverTripAction(
         : 0;
 
     const { data: priorLoc } = await client.models.BusLocation.get({ busId });
-    const stepMeters =
-      priorLoc && priorLoc.tripId === tripId
-        ? haversineMeters(priorLoc.lat, priorLoc.lng, newLat, newLng)
-        : 0;
 
     let { data: updatedLoc, errors: locErrs } = await client.models.BusLocation.update({
       busId,
@@ -569,10 +628,22 @@ async function handleDriverTripAction(
       updatedLoc = created.data;
     }
 
-    if (stepMeters >= 15 && stepMeters <= 5000) {
+    // Measure from the last recorded point, not the last ping, so slow driving still adds up
+    const path = parsePath(trip.pathJson);
+    const lastPoint = path[path.length - 1];
+    const stepMeters = lastPoint
+      ? haversineMeters(lastPoint[0], lastPoint[1], newLat, newLng)
+      : 0;
+    if (!lastPoint || stepMeters >= MIN_PATH_STEP_METERS) {
+      const countsTowardDistance = lastPoint && stepMeters <= MAX_PATH_STEP_METERS;
       const prevKm = trip.distanceKm ?? 0;
-      const nextKm = Math.round((prevKm + stepMeters / 1000) * 1000) / 1000;
-      await client.models.Trip.update({ id: tripId, distanceKm: nextKm });
+      await client.models.Trip.update({
+        id: tripId,
+        pathJson: JSON.stringify(appendPathPoint(path, newLat, newLng)),
+        ...(countsTowardDistance && {
+          distanceKm: Math.round((prevKm + stepMeters / 1000) * 1000) / 1000,
+        }),
+      });
     }
 
     return {
@@ -779,22 +850,32 @@ async function handleVerifyStudentBoarding(
   }
 
   const boardedAt = new Date().toISOString();
-  await client.models.AttendanceLog.create({
-    tripId: qrTripId,
-    busId: qrBusId,
-    studentId: student.loginId,
-    studentName: student.fullName,
-    scanLat,
-    scanLng,
-    scannedAt: boardedAt,
-    unpaidOverride: !feeCheck.isPermanentValid && feeCheck.isBusOverrideActive,
-    markedByAdmin: false,
-  });
+  const { data: createdAttendance, errors: attErrors } =
+    await client.models.AttendanceLog.create({
+      tripId: qrTripId,
+      busId: qrBusId,
+      studentId: student.loginId,
+      studentName: student.fullName,
+      scanLat,
+      scanLng,
+      scannedAt: boardedAt,
+      unpaidOverride: !feeCheck.isPermanentValid && feeCheck.isBusOverrideActive,
+      markedByAdmin: false,
+    });
+  if (attErrors?.length || !createdAttendance) {
+    return {
+      success: false,
+      message: `Failed to record boarding attendance: ${attErrors?.[0]?.message ?? 'Database error.'}`,
+    };
+  }
 
-  await client.models.BusLocation.update({
+  const { errors: locUpdateErrors } = await client.models.BusLocation.update({
     busId: qrBusId,
     boardedCount: (busLoc.boardedCount ?? 0) + 1,
   });
+  if (locUpdateErrors?.length) {
+    console.error('BusLocation boardedCount update failed:', locUpdateErrors);
+  }
 
   return {
     success: true,
@@ -830,7 +911,10 @@ async function handleGetParentWardStatus(
     return { success: false, message: 'Linked student profile not found.' };
   }
 
-  const assignedBusId = ward.assignedBusId || 'BUS_01';
+  const assignedBusId = (ward.assignedBusId ?? '').trim();
+  if (!assignedBusId) {
+    return { success: false, message: 'Linked student has no assigned bus.' };
+  }
   const [{ data: logs }, { data: busTrips }, { data: busRecord }] = await Promise.all([
     client.models.AttendanceLog.listAttendanceLogByStudentId({
       studentId: ward.loginId,

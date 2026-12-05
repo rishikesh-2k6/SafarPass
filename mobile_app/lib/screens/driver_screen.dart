@@ -26,7 +26,6 @@ class _DriverScreenState extends State<DriverScreen> {
 
   bool _isTripActive = false;
   bool _isLoading = false;
-  bool _simulateMovement = false;
   String _tripDirection =
       DateTime.now().hour < 12 ? 'to_campus' : 'to_home';
   String _currentQrPayload = '';
@@ -143,7 +142,6 @@ class _DriverScreenState extends State<DriverScreen> {
     });
 
     try {
-      _telemetryService.simulateMovement = _simulateMovement;
       final String destText = _destinationController.text.trim();
       await _telemetryService.startTrip(
         destination: destText,
@@ -818,79 +816,40 @@ class _DriverScreenState extends State<DriverScreen> {
                 ),
               ],
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: ValueListenableBuilder<String>(
-                    valueListenable: _telemetryService.gpsStatus,
-                    builder: (context, statusText, _) {
-                      final bool isSim = _simulateMovement;
-                      final bool isLiveOk = statusText.contains('Live GPS');
+            child: ValueListenableBuilder<String>(
+              valueListenable: _telemetryService.gpsStatus,
+              builder: (context, statusText, _) {
+                final bool isLiveOk = statusText.contains('Live GPS');
 
-                      return Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: isSim
-                                  ? Colors.blue.shade600
-                                  : (isLiveOk
-                                      ? const Color(0xFF10B981)
-                                      : Colors.amber.shade700),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              isSim ? 'Simulated Route' : statusText,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: isSim
-                                    ? Colors.blue.shade800
-                                    : (isLiveOk
-                                        ? const Color(0xFF065F46)
-                                        : Colors.amber.shade900),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                return Row(
                   children: [
-                    const Text(
-                      'Simulate',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: isLiveOk
+                            ? const Color(0xFF10B981)
+                            : Colors.amber.shade700,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Transform.scale(
-                      scale: 0.75,
-                      child: Switch(
-                        value: _simulateMovement,
-                        activeTrackColor: const Color(0xFF10B981),
-                        onChanged: (val) {
-                          setState(() {
-                            _simulateMovement = val;
-                            _telemetryService.simulateMovement = val;
-                          });
-                        },
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        statusText,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: isLiveOk
+                              ? const Color(0xFF065F46)
+                              : Colors.amber.shade900,
+                        ),
                       ),
                     ),
                   ],
-                ),
-              ],
+                );
+              },
             ),
           ),
           const SizedBox(height: 10),

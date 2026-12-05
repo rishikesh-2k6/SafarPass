@@ -38,6 +38,9 @@ jobs:
             echo '{"version":"1.3"}' > amplify_outputs.json
           fi
 
+      - name: Lint Admin Web
+        run: npm run lint
+
       - name: TypeScript Static Verification
         run: npx tsc --noEmit
 
@@ -90,7 +93,14 @@ jobs:
 
       - name: Build Android Release APK
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: flutter build apk --release
+        env:
+          AMPLIFY_OUTPUTS_B64: ${{ secrets.AMPLIFY_OUTPUTS_B64 }}
+        run: |
+          if [ -n "$AMPLIFY_OUTPUTS_B64" ]; then
+            flutter build apk --release --dart-define=AMPLIFY_CONFIG_B64="$AMPLIFY_OUTPUTS_B64"
+          else
+            flutter build apk --release
+          fi
 
       - name: Upload Release APK Artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -2,7 +2,13 @@ import { useState, useMemo, useRef, useEffect, type FC, type FormEvent } from 'r
 import type { Schema } from '../../amplify/data/resource';
 import { generateSecurePin } from '../utils/crypto';
 import type { FeeUpsertPayload } from '../utils/feeImport';
-import { isUserFeeValid } from '../utils/routeUtils';
+import type { RouteStop } from '../utils/routeUtils';
+import {
+  isUserFeeValid,
+  parseStopsJson,
+  parseStopJson,
+  stopToJson,
+} from '../utils/routeUtils';
 import { FeeBulkImportModal } from './FeeBulkImportModal';
 import {
   Users,
@@ -16,7 +22,6 @@ import {
   Bus as BusIcon,
   Phone,
   School,
-  Database,
   Shuffle,
   Check,
   AlertCircle,
@@ -41,6 +46,8 @@ interface UsersManagerProps {
     phone?: string;
     assignedBusId?: string;
     parentOfStudentId?: string;
+    pickupStopJson?: string | null;
+    dropStopJson?: string | null;
     feePaid?: boolean;
     feeReceiptId?: string;
     feeValidUntil?: string | null;
@@ -54,6 +61,8 @@ interface UsersManagerProps {
     phone?: string;
     assignedBusId?: string;
     parentOfStudentId?: string;
+    pickupStopJson?: string | null;
+    dropStopJson?: string | null;
     feePaid?: boolean;
     feeReceiptId?: string;
     feeValidUntil?: string | null;
@@ -63,8 +72,75 @@ interface UsersManagerProps {
   onToggleFeePaid: (userId: string, currentStatus: boolean) => Promise<void>;
   onDeleteUser: (userId: string) => Promise<void>;
   onBulkDeleteUsers: (userIds: string[]) => Promise<void>;
-  onSeedSampleData: () => Promise<void>;
 }
+
+interface StopPickersProps {
+  busStops: RouteStop[];
+  busId: string;
+  pickup: string;
+  drop: string;
+  onPickupChange: (value: string) => void;
+  onDropChange: (value: string) => void;
+}
+
+const StopPickers: FC<StopPickersProps> = ({
+  busStops,
+  busId,
+  pickup,
+  drop,
+  onPickupChange,
+  onDropChange,
+}) => {
+  if (busStops.length < 2) {
+    return (
+      <div className="text-[12px] text-[#7a8296] p-3 rounded-[10px] bg-[#161a24] border border-[rgba(238,240,245,0.08)]">
+        {busId} has no route stops yet. Add stops in Fleet &amp; routes to set this
+        passenger&apos;s boarding and drop-off stops.
+      </div>
+    );
+  }
+
+  const options = busStops.map((s, idx) => ({
+    value: stopToJson(s),
+    label: `${idx + 1}. ${s.name}`,
+  }));
+
+  const renderSelect = (
+    label: string,
+    value: string,
+    onChange: (v: string) => void,
+    otherValue: string,
+  ) => {
+    // A saved stop that was later removed from the route stays visible until changed
+    const saved = value && !options.some((o) => o.value === value) ? parseStopJson(value) : null;
+    return (
+      <div className="form-group">
+        <label>{label}</label>
+        <select value={value} onChange={(e) => onChange(e.target.value)} className="modal-select" required>
+          <option value="">Select stop</option>
+          {saved && <option value={value}>{saved.name} (no longer on route)</option>}
+          {options.map((o) => (
+            <option key={o.value} value={o.value} disabled={o.value === otherValue}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {renderSelect('Boarding stop', pickup, onPickupChange, drop)}
+        {renderSelect('Drop-off stop', drop, onDropChange, pickup)}
+      </div>
+      <span className="text-[12px] text-[#7a8296]">
+        Stops follow the route to campus; return trips use them in reverse.
+      </span>
+    </div>
+  );
+};
 
 export const UsersManager: FC<UsersManagerProps> = ({
   users,
@@ -76,7 +152,6 @@ export const UsersManager: FC<UsersManagerProps> = ({
   onToggleFeePaid,
   onDeleteUser,
   onBulkDeleteUsers,
-  onSeedSampleData,
 }) => {
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'driver' | 'parent'>('all');
   const [busFilter, setBusFilter] = useState<string>('all');
@@ -95,13 +170,15 @@ export const UsersManager: FC<UsersManagerProps> = ({
   const [formPin, setFormPin] = useState('');
   const [formAssignedBusId, setFormAssignedBusId] = useState('');
   const [formParentOfStudentId, setFormParentOfStudentId] = useState('');
+  // Canonical stop JSON (stopToJson) or '' when not chosen
+  const [formPickupStop, setFormPickupStop] = useState('');
+  const [formDropStop, setFormDropStop] = useState('');
   const [formFeePaid, setFormFeePaid] = useState(true);
   const [formFeeReceiptId, setFormFeeReceiptId] = useState('');
   const [formFeeValidUntil, setFormFeeValidUntil] = useState('');
   const [showPin, setShowPin] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSeeding, setIsSeeding] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [issuedCredential, setIssuedCredential] = useState<{
     fullName: string;
@@ -136,24 +213,17 @@ export const UsersManager: FC<UsersManagerProps> = ({
     setEditingUser(null);
     setFormRole(defaultRole);
     setFormFullName('');
+    setFormLoginId('');
     setFormPhone('');
     setFormPin('');
-    setFormAssignedBusId(buses[0]?.busId || 'BUS_01');
+    setFormAssignedBusId(buses[0]?.busId || '');
     setFormParentOfStudentId('');
+    setFormPickupStop('');
+    setFormDropStop('');
     setFormFeePaid(true);
     setFormFeeReceiptId('');
     setFormFeeValidUntil('');
     setShowPin(false);
-
-    if (defaultRole === 'student') {
-      const studentNum = users.filter((u) => u.role === 'student').length + 1;
-      setFormLoginId(`student_0${studentNum}`);
-    } else if (defaultRole === 'driver') {
-      const driverNum = users.filter((u) => u.role === 'driver').length + 1;
-      setFormLoginId(`driver_0${driverNum}`);
-    } else {
-      setFormLoginId('9876543210');
-    }
 
     setIsModalOpen(true);
   };
@@ -168,6 +238,10 @@ export const UsersManager: FC<UsersManagerProps> = ({
     setFormPin('');
     setFormAssignedBusId(user.assignedBusId || '');
     setFormParentOfStudentId(user.parentOfStudentId || '');
+    const savedPickup = parseStopJson(user.pickupStopJson);
+    const savedDrop = parseStopJson(user.dropStopJson);
+    setFormPickupStop(savedPickup ? stopToJson(savedPickup) : '');
+    setFormDropStop(savedDrop ? stopToJson(savedDrop) : '');
     setFormFeePaid(user.feePaid ?? true);
     setFormFeeReceiptId(user.feeReceiptId || '');
     setFormFeeValidUntil(user.feeValidUntil ? user.feeValidUntil.slice(0, 10) : '');
@@ -177,18 +251,13 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
   const handleRoleChange = (role: 'student' | 'driver' | 'parent') => {
     setFormRole(role);
-    if (!editingUser) {
-      if (role === 'student') {
-        const studentNum = users.filter((u) => u.role === 'student').length + 1;
-        setFormLoginId(`student_0${studentNum}`);
-      } else if (role === 'driver') {
-        const driverNum = users.filter((u) => u.role === 'driver').length + 1;
-        setFormLoginId(`driver_0${driverNum}`);
-      } else {
-        setFormLoginId('9876543210');
-      }
-    }
   };
+
+  // Stops on the selected bus, in route order (Source → Campus)
+  const formBusStops = useMemo(
+    () => parseStopsJson(buses.find((b) => b.busId === formAssignedBusId)?.stopsJson),
+    [buses, formAssignedBusId],
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -223,6 +292,26 @@ export const UsersManager: FC<UsersManagerProps> = ({
       return;
     }
 
+    if (formRole !== 'parent' && !formAssignedBusId.trim()) {
+      alert('Assign a bus before saving a driver or passenger.');
+      return;
+    }
+
+    if (formRole === 'student' && formBusStops.length >= 2) {
+      if (!formPickupStop || !formDropStop) {
+        alert('Choose the boarding stop and drop-off stop for this passenger.');
+        return;
+      }
+      if (formPickupStop === formDropStop) {
+        alert('The boarding stop and drop-off stop must be different.');
+        return;
+      }
+    }
+    const stopFields = {
+      pickupStopJson: formRole === 'student' ? formPickupStop || null : null,
+      dropStopJson: formRole === 'student' ? formDropStop || null : null,
+    };
+
     const resolvedValidUntil =
       formRole === 'student' && formFeeValidUntil.trim()
         ? new Date(`${formFeeValidUntil.trim()}T23:59:59Z`).toISOString()
@@ -241,6 +330,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
           assignedBusId: formAssignedBusId || undefined,
           parentOfStudentId:
             formRole === 'parent' ? formParentOfStudentId.trim() || undefined : undefined,
+          ...stopFields,
           feePaid: formRole === 'student' ? formFeePaid : true,
           feeReceiptId: formRole === 'student' ? formFeeReceiptId.trim() || undefined : undefined,
           feeValidUntil: resolvedValidUntil,
@@ -264,6 +354,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
           assignedBusId: formAssignedBusId || undefined,
           parentOfStudentId:
             formRole === 'parent' ? formParentOfStudentId.trim() || undefined : undefined,
+          ...stopFields,
           feePaid: formRole === 'student' ? formFeePaid : true,
           feeReceiptId: formRole === 'student' ? formFeeReceiptId.trim() || undefined : undefined,
           feeValidUntil: resolvedValidUntil,
@@ -317,19 +408,6 @@ export const UsersManager: FC<UsersManagerProps> = ({
     setCopiedId(user.userId);
     showToast(`Copied Login ID "${user.loginId}"`);
     setTimeout(() => setCopiedId(null), 2000);
-  };
-
-  const handleSeed = async () => {
-    try {
-      setIsSeeding(true);
-      await onSeedSampleData();
-      showToast('Sample campus fleet and users seeded successfully!');
-    } catch (err) {
-      console.error('Error seeding data:', err);
-      alert('Failed to seed sample data.');
-    } finally {
-      setIsSeeding(false);
-    }
   };
 
   // Student list for parent dropdown
@@ -491,17 +569,6 @@ export const UsersManager: FC<UsersManagerProps> = ({
           >
             <FileSpreadsheet size={15} strokeWidth={1.5} className="text-[#a3a9b8]" />
             <span>Import CSV / Excel</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn-secondary h-[36px] text-[13px]"
-            onClick={handleSeed}
-            disabled={isSeeding}
-            title="Seed sample bus, driver, passengers, and parent"
-          >
-            <Database size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
-            <span>{isSeeding ? 'Seeding' : 'Load sample data'}</span>
           </button>
 
           <button
@@ -691,7 +758,15 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
                     <td>
                       {user.assignedBusId ? (
-                        <span className="bus-pill">{user.assignedBusId}</span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="bus-pill">{user.assignedBusId}</span>
+                          {isStudent && (user.pickupStopJson || user.dropStopJson) && (
+                            <span className="text-[12px] text-[#7a8296]">
+                              {parseStopJson(user.pickupStopJson)?.name ?? '—'} →{' '}
+                              {parseStopJson(user.dropStopJson)?.name ?? '—'}
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-[12px] text-[#7a8296]">Unassigned</span>
                       )}
@@ -769,18 +844,9 @@ export const UsersManager: FC<UsersManagerProps> = ({
           <p className="text-[13px] text-[#7a8296] max-w-md text-center mt-1">
             {searchQuery
               ? `No records match "${searchQuery}".`
-              : 'Add a passenger, driver, or parent profile, or load sample data.'}
+              : 'Add a passenger, driver, or parent profile, or import a CSV/Excel file.'}
           </p>
           <div className="flex items-center gap-3 mt-4">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={handleSeed}
-              disabled={isSeeding}
-            >
-              <Database size={15} strokeWidth={1.5} className="text-[#a3a9b8]" />
-              <span>{isSeeding ? 'Seeding' : 'Load sample data'}</span>
-            </button>
             <button
               type="button"
               className="btn-primary"
@@ -934,7 +1000,11 @@ export const UsersManager: FC<UsersManagerProps> = ({
                 <label>Assigned bus</label>
                 <select
                   value={formAssignedBusId}
-                  onChange={(e) => setFormAssignedBusId(e.target.value)}
+                  onChange={(e) => {
+                    setFormAssignedBusId(e.target.value);
+                    setFormPickupStop('');
+                    setFormDropStop('');
+                  }}
                   className="modal-select"
                 >
                   <option value="">Select assigned bus</option>
@@ -943,9 +1013,24 @@ export const UsersManager: FC<UsersManagerProps> = ({
                       {b.busId} — {b.routeName}
                     </option>
                   ))}
-                  {buses.length === 0 && <option value="BUS_01">BUS_01</option>}
+                  {buses.length === 0 && (
+                    <option value="" disabled>
+                      Register a bus first
+                    </option>
+                  )}
                 </select>
               </div>
+
+              {formRole === 'student' && formAssignedBusId && (
+                <StopPickers
+                  busStops={formBusStops}
+                  busId={formAssignedBusId}
+                  pickup={formPickupStop}
+                  drop={formDropStop}
+                  onPickupChange={setFormPickupStop}
+                  onDropChange={setFormDropStop}
+                />
+              )}
 
               {formRole === 'parent' && (
                 <div className="form-group">
@@ -962,7 +1047,9 @@ export const UsersManager: FC<UsersManagerProps> = ({
                       </option>
                     ))}
                     {studentUsers.length === 0 && (
-                      <option value="student_01">Aarav Patel (student_01)</option>
+                      <option value="" disabled>
+                        Register a passenger first
+                      </option>
                     )}
                   </select>
                   <span className="text-[12px] text-[#7a8296] mt-1">

@@ -38,6 +38,29 @@ export function parseStopsJson(raw?: string | null): RouteStop[] {
   }
 }
 
+export interface StopRef {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+/** Canonical JSON for a passenger's stop, so equal stops compare equal as strings. */
+export function stopToJson(stop: StopRef): string {
+  return JSON.stringify({ name: stop.name, lat: stop.lat, lng: stop.lng });
+}
+
+export function parseStopJson(raw?: string | null): StopRef | null {
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw) as Partial<StopRef>;
+    return typeof s.lat === 'number' && typeof s.lng === 'number'
+      ? { name: String(s.name ?? '').trim() || 'Stop', lat: s.lat, lng: s.lng }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parsePolylineJson(raw?: string | null): Array<[number, number]> {
   if (!raw) return [];
   try {

@@ -55,7 +55,7 @@ class UserSession {
     final ward = data['ward'] as Map<String, dynamic>?;
 
     final String assignedBus =
-        (user['assignedBusId'] as String?) ?? (bus?['busId'] as String?) ?? 'BUS_01';
+        (user['assignedBusId'] as String?) ?? (bus?['busId'] as String?) ?? '';
 
     return UserSession(
       sessionToken: data['sessionToken'] as String? ?? '',

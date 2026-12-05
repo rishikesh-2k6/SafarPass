@@ -63,15 +63,10 @@ npm run build
 ```
 - Runs TypeScript checks (`tsc -b`) and bundles production assets into `dist/`.
 
-### Step 2.5 — Seed Sample Campus Data
-When you open the portal for the first time:
-1. Click the **"Seed Demo Data"** button in the header (or **"Load Sample Campus Data"** in the *Students & Staff* tab).
-2. This immediately creates in DynamoDB:
-   - **Bus `BUS_01`**: Central Campus Express (45 seats, HMAC secret key)
-   - **Driver `driver_01`**: Rajesh Sharma (PIN: `1234`)
-   - **Student `student_01`**: Aarav Patel (PIN: `1234`, Fee Status: Paid)
-   - **Student `student_02`**: Sneha Reddy (PIN: `1234`, Fee Status: Unpaid)
-   - **Parent `9876543210`**: Vikram Patel (PIN: `1234`, linked to `student_01`)
+### Step 2.5 — Initial Production Fleet & Roster Setup
+When opening the Admin Console for the first time:
+1. Open **Fleet & routes** and click **Add bus** to register your campus buses (routes, stops, capacity, HMAC QR secret).
+2. Open **Passengers & staff** and click **Add user** or **Import CSV / Excel** to register drivers, passengers, and parent links.
 
 ---
 
@@ -231,7 +226,13 @@ The Admin Web portal is protected by AWS Cognito (`ADMINS` group) so student PII
 2. Create an Admin user with email &amp; temporary password.
 3. Add that user to the **`ADMINS`** group.
 4. Sign in at your Amplify Hosting URL (you will be prompted to set a permanent password on first login).
-5. After backend deployment, download the updated `amplify_outputs.json` (and regenerate `mobile_app/lib/amplify_outputs.dart` if endpoint/API key changed) before building the production Android APK.
+5. After backend deployment, sync the mobile app configuration to the exact deployed AppSync endpoint before building the production Android APK:
+   ```powershell
+   cd "campus-transit-mvp/admin_web"
+   npx ampx generate outputs --branch main --app-id <AMPLIFY_APP_ID> --out-dir .
+   npm run sync:mobile
+   ```
+   (Or download `amplify_outputs.json` from AWS Amplify Console, save it to `admin_web/amplify_outputs.json`, and run `npm run sync:mobile`.)
 
 ---
 

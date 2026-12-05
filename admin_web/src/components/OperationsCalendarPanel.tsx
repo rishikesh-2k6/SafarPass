@@ -1,6 +1,7 @@
 import { useState, useMemo, type FC } from 'react';
 import type { Schema } from '../../amplify/data/resource';
 import { toLocalDateKey } from '../utils/routeUtils';
+import { TripDetailModal } from './TripDetailModal';
 import {
   Calendar,
   ChevronLeft,
@@ -14,10 +15,14 @@ import {
 
 type TripType = Schema['Trip']['type'];
 type AttendanceLogType = Schema['AttendanceLog']['type'];
+type BusType = Schema['Bus']['type'];
+type UserProfileType = Schema['UserProfile']['type'];
 
 interface OperationsCalendarPanelProps {
   trips: TripType[];
   attendanceLogs: AttendanceLogType[];
+  buses: BusType[];
+  users: UserProfileType[];
   selectedBusFilter: string;
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -42,6 +47,8 @@ const MONTH_NAMES = [
 export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
   trips,
   attendanceLogs,
+  buses,
+  users,
   selectedBusFilter,
   searchQuery,
   onSearchChange,
@@ -53,6 +60,7 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [selectedDateKey, setSelectedDateKey] = useState<string>(() => toLocalDateKey());
+  const [openTripId, setOpenTripId] = useState<string | null>(null);
 
   const filteredTripsAll = useMemo(() => {
     if (selectedBusFilter === 'all') return trips;
@@ -114,6 +122,9 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
         (log.busId && log.busId.toLowerCase().includes(q)),
     );
   }, [attendanceLogs, selectedBusFilter, searchQuery]);
+
+  // Looked up from the live list so an open trip keeps updating
+  const openTrip = openTripId ? trips.find((t) => t.id === openTripId) : undefined;
 
   const shiftMonth = (delta: number) => {
     setMonthCursor(
@@ -276,9 +287,12 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                   const tripLogs = logsOnDate.filter((l) => l.tripId === t.id);
 
                   return (
-                    <div
+                    <button
                       key={t.id}
-                      className="p-3 rounded-lg bg-[#161a24] border border-[rgba(238,240,245,0.06)] text-xs flex flex-col gap-1.5"
+                      type="button"
+                      onClick={() => setOpenTripId(t.id)}
+                      title="View trip details"
+                      className="w-full text-left p-3 rounded-lg bg-[#161a24] border border-[rgba(238,240,245,0.06)] hover:border-[rgba(16,185,129,0.45)] hover:bg-[#1a1e28] transition-colors text-xs flex flex-col gap-1.5"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-medium text-[#eef0f5]">
@@ -308,7 +322,7 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                           </span>
                         </div>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -393,6 +407,17 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
             </table>
           </div>
         </div>
+      )}
+
+      {openTrip && (
+        <TripDetailModal
+          trip={openTrip}
+          tripLabel={`Trip ${tripsOnDate.findIndex((t) => t.id === openTrip.id) + 1 || ''}`.trim()}
+          bus={buses.find((b) => b.busId === openTrip.busId)}
+          logs={attendanceLogs.filter((l) => l.tripId === openTrip.id)}
+          users={users}
+          onClose={() => setOpenTripId(null)}
+        />
       )}
     </section>
   );
