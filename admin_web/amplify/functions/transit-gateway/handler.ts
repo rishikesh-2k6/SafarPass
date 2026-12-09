@@ -659,6 +659,8 @@ async function handleMobileLogin(
       feeValidUntil: user.feeValidUntil ?? null,
       feeReceiptId: user.feeReceiptId ?? null,
       busOverrideActive: userFee.isBusOverrideActive,
+      // Null until the in-app privacy notice has been acknowledged
+      privacyNoticeAt: user.privacyNoticeAt ?? null,
       // Their stops, for arrival times on the live map
       pickupStopJson: user.pickupStopJson ?? null,
       dropStopJson: user.dropStopJson ?? null,
@@ -1756,6 +1758,16 @@ async function handlePassengerSosAction(
   };
 }
 
+async function handleAcknowledgePrivacyNotice(client: DataClient, args: Record<string, unknown>) {
+  const signingKey = await getSigningKey(client);
+  const session = verifySessionToken(args.sessionToken as string | undefined, signingKey);
+  if (!session) return { success: false, message: 'Unauthorized session.' };
+  const privacyNoticeAt = new Date().toISOString();
+  const { errors } = await client.models.UserProfile.update({ userId: session.sub, privacyNoticeAt });
+  if (errors?.length) return { success: false, message: errors[0].message };
+  return { success: true, privacyNoticeAt };
+}
+
 async function handleChangeMobilePin(
   client: ReturnType<typeof generateClient<Schema>>,
   args: Record<string, unknown>,
@@ -1808,6 +1820,8 @@ export const handler = async (event: AppSyncEvent) => {
       return JSON.stringify(await handleDriverTripAction(client, args));
     case 'verifyStudentBoarding':
       return JSON.stringify(await handleVerifyStudentBoarding(client, args));
+    case 'acknowledgePrivacyNotice':
+      return JSON.stringify(await handleAcknowledgePrivacyNotice(client, args));
     case 'passengerRideStatus':
       return JSON.stringify(await handlePassengerRideStatus(client, args));
     case 'getParentWardStatus':

@@ -106,6 +106,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final UserSession session = result.session!;
     _pinController.clear();
+    if (session.privacyNoticeAt == null) {
+      await _showPrivacyNotice(session);
+      if (!mounted) return;
+    }
 
     Widget nextScreen;
     switch (_selectedRole) {
@@ -124,6 +128,57 @@ class _LoginScreenState extends State<LoginScreen> {
       context,
       MaterialPageRoute(builder: (_) => nextScreen),
     );
+  }
+
+  /// Shown once: what this app records for the signed-in role, and for how long.
+  Future<void> _showPrivacyNotice(UserSession session) async {
+    final List<String> points = switch (session.role) {
+      'driver' => [
+          "During a trip, this phone shares the bus's live GPS location and the route it drives.",
+          'Trip start and end times, distance, and passenger counts are recorded.',
+        ],
+      'parent' => [
+          "You can see your ward's bus location and where they got on and off.",
+          'Your phone number is used as your login ID.',
+        ],
+      _ => [
+          'When you scan the bus QR to get on or off, your location is checked against the bus (within 50 m) and saved with the nearest stop.',
+          'Your rides (date, bus, stops) are recorded for attendance, safety alerts and parent updates.',
+        ],
+    };
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Your data in VahanSync'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final String p in points)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text('• $p', style: const TextStyle(fontSize: 13)),
+                ),
+              const Text(
+                'Exact locations and bus routes are deleted automatically after 6 months. '
+                'Ride records (date, bus and stop names) are kept. '
+                'Ask the transport office to delete your ride history.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+    await AuthSessionService.acknowledgePrivacyNotice(session.sessionToken);
   }
 
   @override

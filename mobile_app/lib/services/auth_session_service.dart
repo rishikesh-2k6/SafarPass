@@ -108,6 +108,28 @@ class AuthSessionService {
     }
   }
 
+  /// Records that the user saw the privacy notice; failures are ignored (shown again next login).
+  static Future<void> acknowledgePrivacyNotice(String sessionToken) async {
+    const String mutation = r'''
+      mutation AcknowledgePrivacyNotice($sessionToken: String!) {
+        acknowledgePrivacyNotice(sessionToken: $sessionToken)
+      }
+    ''';
+    try {
+      await Amplify.API
+          .mutate(
+            request: GraphQLRequest<String>(
+              document: mutation,
+              variables: {'sessionToken': sessionToken},
+              authorizationMode: APIAuthorizationType.apiKey,
+            ),
+          )
+          .response;
+    } catch (e) {
+      safePrint('Privacy notice acknowledgement failed: $e');
+    }
+  }
+
   static Future<({bool success, String message})> changePin({
     required String sessionToken,
     required String currentPin,

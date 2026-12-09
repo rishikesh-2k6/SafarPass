@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { transitGateway } from '../functions/transit-gateway/resource';
+import { retentionCleanup } from '../functions/retention-cleanup/resource';
 
 const schema = a
   .schema({
@@ -48,6 +49,8 @@ const schema = a
         feeValidUntil: a.datetime(),
         failedAttempts: a.integer().default(0),
         lockedUntil: a.datetime(),
+        // When the user acknowledged the in-app privacy notice
+        privacyNoticeAt: a.datetime(),
       })
       .identifier(['userId'])
       .secondaryIndexes((index) => [index('loginId')])
@@ -210,6 +213,15 @@ const schema = a
       .authorization((allow) => [allow.publicApiKey()])
       .handler(a.handler.function(transitGateway)),
 
+    acknowledgePrivacyNotice: a
+      .mutation()
+      .arguments({
+        sessionToken: a.string().required(),
+      })
+      .returns(a.json())
+      .authorization((allow) => [allow.publicApiKey()])
+      .handler(a.handler.function(transitGateway)),
+
     passengerRideStatus: a
       .query()
       .arguments({
@@ -228,7 +240,7 @@ const schema = a
       .authorization((allow) => [allow.publicApiKey()])
       .handler(a.handler.function(transitGateway)),
   })
-  .authorization((allow) => [allow.resource(transitGateway)]);
+  .authorization((allow) => [allow.resource(transitGateway), allow.resource(retentionCleanup)]);
 
 export type Schema = ClientSchema<typeof schema>;
 

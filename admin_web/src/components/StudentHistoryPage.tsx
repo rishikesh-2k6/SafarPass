@@ -1,6 +1,6 @@
-import { useMemo, type FC } from 'react';
+import { useMemo, useState, type FC } from 'react';
 import type { Schema } from '../../amplify/data/resource';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { toLocalDateKey, parseStopJson } from '../utils/routeUtils';
 import { navigate, shiftMonth } from '../utils/hashRoute';
 import { GotOnCell, GotOffCell, RideBadges } from './RideCells';
@@ -15,6 +15,8 @@ interface StudentHistoryPageProps {
   trips: TripType[];
   attendanceLogs: RideType[];
   users: UserProfileType[];
+  /** Deletes every ride record for this passenger; resolves to the number deleted. */
+  onDeleteHistory: (loginId: string) => Promise<number>;
 }
 
 function formatMonth(month: string): string {
@@ -34,7 +36,31 @@ export const StudentHistoryPage: FC<StudentHistoryPageProps> = ({
   trips,
   attendanceLogs,
   users,
+  onDeleteHistory,
 }) => {
+  const [isDeleting, setIsDeleting] = useState(false);
+  const allRides = attendanceLogs.filter((r) => r.studentId === loginId).length;
+  const handleDelete = async () => {
+    if (
+      !window.confirm(
+        `Permanently delete all ${allRides} ride records for ${loginId}? ` +
+          'This removes their boarding and drop-off history for every month and cannot be undone. ' +
+          'Their account is kept.',
+      )
+    ) {
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      const deleted = await onDeleteHistory(loginId);
+      window.alert(`Deleted ${deleted} ride records.`);
+    } catch (err) {
+      console.error('Delete ride history failed:', err);
+      window.alert('Could not delete all ride records. Please retry.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
   const profile = users.find((u) => u.loginId === loginId && u.role === 'student');
   const tripById = useMemo(() => new Map(trips.map((t) => [t.id, t])), [trips]);
   const rides = useMemo(
@@ -104,6 +130,19 @@ export const StudentHistoryPage: FC<StudentHistoryPageProps> = ({
           </button>
         </div>
       </header>
+
+      <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-[#7a8296]">
+        <span>Exact locations and driven routes older than 6 months are removed automatically.</span>
+        <button
+          type="button"
+          className="btn-danger-outline"
+          disabled={isDeleting || allRides === 0}
+          onClick={handleDelete}
+        >
+          <Trash2 size={14} strokeWidth={1.5} />
+          <span>{isDeleting ? 'Deleting' : 'Delete ride history'}</span>
+        </button>
+      </div>
 
       <section className="kpi-grid">
         {stats.map((k) => (

@@ -645,6 +645,29 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     }
   };
 
+  // Data-deletion request: removes every ride record for one passenger (account kept)
+  const handleDeleteRideHistory = async (loginId: string): Promise<number> => {
+    const ids: string[] = [];
+    let nextToken: string | null | undefined;
+    do {
+      const page = await client.models.AttendanceLog.listAttendanceLogByStudentId(
+        { studentId: loginId },
+        { nextToken, limit: 1000 },
+      );
+      if (page.errors?.length) throw new Error(page.errors[0].message);
+      ids.push(...(page.data ?? []).map((r) => r.id));
+      nextToken = page.nextToken;
+    } while (nextToken);
+    let deleted = 0;
+    for (const id of ids) {
+      const { errors } = await client.models.AttendanceLog.delete({ id });
+      if (errors?.length) throw new Error(errors[0].message);
+      deleted++;
+    }
+    showToast(`Deleted ${deleted} ride records for ${loginId}.`);
+    return deleted;
+  };
+
   const handleToggleFeePaid = async (userId: string, currentStatus: boolean) => {
     try {
       const { errors } = await client.models.UserProfile.update({
@@ -994,6 +1017,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
             trips={trips}
             attendanceLogs={attendanceLogs}
             users={users}
+            onDeleteHistory={handleDeleteRideHistory}
           />
         )}
 
