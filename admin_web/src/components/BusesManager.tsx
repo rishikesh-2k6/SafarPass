@@ -200,7 +200,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
   const handleDelete = async (busId: string) => {
     if (
       !window.confirm(
-        `Delete ${busId}? Route metadata will be permanently removed.`
+        `Delete ${busId}? Its route and live position are permanently removed and any running trip is ended. Past trips are kept.`
       )
     ) {
       return;

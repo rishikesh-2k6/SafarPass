@@ -368,6 +368,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
         await client.models.BusLocation.update({
           busId,
           speed: 0,
+          tripStatus: 'completed',
+          onBoardCount: 0,
         });
       }
       showToast(`Trip for ${busId} has been forcibly ended.`);
@@ -510,6 +512,19 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
   };
 
   const handleDeleteBus = async (busId: string) => {
+    // End any trip still open on this bus (trip history is kept)
+    const endedAt = new Date().toISOString();
+    for (const t of trips.filter(
+      (x) => x.busId === busId && (x.status === 'active' || x.status === 'sos'),
+    )) {
+      const { errors } = await client.models.Trip.update({ id: t.id, status: 'completed', endedAt });
+      if (errors?.length) throw new Error(errors[0].message);
+    }
+    // Remove its live position and route, so a deleted bus never appears on maps or in apps
+    if (busLocations.some((l) => l.busId === busId)) {
+      const { errors } = await client.models.BusLocation.delete({ busId });
+      if (errors?.length) throw new Error(errors[0].message);
+    }
     const { errors } = await client.models.Bus.delete({ busId });
     if (errors?.length) throw new Error(errors[0].message);
   };
@@ -688,20 +703,18 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
   };
 
   // KPI Calculations
-  const totalActiveBuses = useMemo(() => {
-    const activeBusIds = new Set(
+  // A bus is live only if it is registered and has an open trip. Live location records can
+  // outlast their bus or trip (deleted bus, force-ended trip), so their own status is not trusted.
+  const liveBusIds = useMemo(() => {
+    const registered = new Set(buses.map((b) => b.busId));
+    return new Set(
       trips
-        .filter((t) => t.status === 'active' || t.status === 'sos')
+        .filter((t) => (t.status === 'active' || t.status === 'sos') && registered.has(t.busId))
         .map((t) => t.busId),
     );
-    busLocations
-      .filter((l) => l.tripStatus === 'active' || l.tripStatus === 'sos')
-      .forEach((l) => activeBusIds.add(l.busId));
-    busLocations
-      .filter((l) => l.tripStatus === 'active' || l.tripStatus === 'sos')
-      .forEach((l) => activeBusIds.add(l.busId));
-    return activeBusIds.size;
-  }, [trips, busLocations]);
+  }, [trips, buses]);
+
+  const totalActiveBuses = liveBusIds.size;
 
   const totalStudentsBoardedToday = useMemo(() => {
     const todayLogs = attendanceLogs.filter(
@@ -732,22 +745,15 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
 
   // Display only requested bus on map when filtered (or active tracked buses)
   const displayLocations = useMemo(() => {
+    // Never show buses that are no longer registered
+    const registered = new Set(buses.map((b) => b.busId));
+    const known = busLocations.filter((l) => registered.has(l.busId));
     if (selectedMapBusFilter !== 'all') {
-      return busLocations.filter((l) => l.busId === selectedMapBusFilter);
+      return known.filter((l) => l.busId === selectedMapBusFilter);
     }
-    const activeBusIds = new Set(
-      trips
-        .filter((t) => t.status === 'active' || t.status === 'sos')
-        .map((t) => t.busId),
-    );
-    busLocations
-      .filter((l) => l.tripStatus === 'active' || l.tripStatus === 'sos')
-      .forEach((l) => activeBusIds.add(l.busId));
-    if (activeBusIds.size > 0) {
-      return busLocations.filter((l) => activeBusIds.has(l.busId));
-    }
-    return busLocations;
-  }, [busLocations, trips, selectedMapBusFilter]);
+    // Live buses when any are running; otherwise each registered bus's last known position
+    return liveBusIds.size > 0 ? known.filter((l) => liveBusIds.has(l.busId)) : known;
+  }, [busLocations, buses, liveBusIds, selectedMapBusFilter]);
 
   const mapRouteOverlay = useMemo(() => {
     const targetBusId =
