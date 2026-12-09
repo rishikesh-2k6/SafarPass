@@ -2,6 +2,7 @@ import { useState, useMemo, type FC } from 'react';
 import type { Schema } from '../../amplify/data/resource';
 import { toLocalDateKey, formatAlightMethod } from '../utils/routeUtils';
 import { TripDetailModal } from './TripDetailModal';
+import { navigate } from '../utils/hashRoute';
 import {
   Calendar,
   ChevronLeft,
@@ -229,7 +230,12 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                   <button
                     key={cell.dateKey}
                     type="button"
-                    onClick={() => setSelectedDateKey(cell.dateKey!)}
+                    onClick={() => {
+                      // Opens the full page for that day; Back returns here
+                      setSelectedDateKey(cell.dateKey!);
+                      navigate({ page: 'day', date: cell.dateKey! });
+                    }}
+                    aria-label={`Open report for ${cell.dateKey}`}
                     className={`h-8 rounded-lg text-xs font-medium tabular-nums relative flex items-center justify-center transition-colors ${
                       isSelected
                         ? 'bg-[#10b981] text-[#06281e] font-semibold'
@@ -259,6 +265,13 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                 {selectedBusFilter !== 'all' ? ` • ${selectedBusFilter}` : ''}
               </span>
               <div className="flex items-center gap-3 text-xs text-[#a3a9b8] font-mono tabular-nums">
+                <button
+                  type="button"
+                  onClick={() => navigate({ page: 'day', date: selectedDateKey })}
+                  className="font-sans text-[#10b981] hover:underline"
+                >
+                  Open day report
+                </button>
                 <span>
                   {tripsOnDate.length} {tripsOnDate.length === 1 ? 'trip' : 'trips'}
                 </span>

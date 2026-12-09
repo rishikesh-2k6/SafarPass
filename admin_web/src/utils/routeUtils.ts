@@ -267,6 +267,11 @@ export function toLocalDateKey(iso?: string | null): string {
   return `${y}-${m}-${d}`;
 }
 
+/** "08:42 AM" in the viewer's time zone, or "—". */
+export function formatClock(iso?: string | null): string {
+  return iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+}
+
 /** Passengers on the bus right now; older records only have the total boarded. */
 export function onBoardOf(
   loc?: { onBoardCount?: number | null; boardedCount?: number | null } | null,

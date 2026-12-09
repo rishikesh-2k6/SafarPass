@@ -10,6 +10,8 @@ import {
   stopToJson,
 } from '../utils/routeUtils';
 import { FeeBulkImportModal } from './FeeBulkImportModal';
+import { navigate } from '../utils/hashRoute';
+import { toLocalDateKey } from '../utils/routeUtils';
 import {
   Users,
   UserPlus,
@@ -29,6 +31,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  History,
 } from 'lucide-react';
 
 type UserProfileType = Schema['UserProfile']['type'];
@@ -813,6 +816,22 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
                     <td style={{ textAlign: 'right' }}>
                       <div className="flex items-center justify-end gap-1">
+                        {isStudent && (
+                          <button
+                            type="button"
+                            className="table-action-btn"
+                            onClick={() =>
+                              navigate({
+                                page: 'student',
+                                loginId: user.loginId,
+                                month: toLocalDateKey().slice(0, 7),
+                              })
+                            }
+                            title="Ride history"
+                          >
+                            <History size={14} strokeWidth={1.5} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="table-action-btn"

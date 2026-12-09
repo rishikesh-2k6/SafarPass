@@ -24,6 +24,9 @@ import { UsersManager } from './components/UsersManager';
 import { OperationsCalendarPanel } from './components/OperationsCalendarPanel';
 import { SosConsoleView } from './components/SosConsoleView';
 import { GlidingMarker } from './components/GlidingMarker';
+import { DayReportPage } from './components/DayReportPage';
+import { StudentHistoryPage } from './components/StudentHistoryPage';
+import { navigate, useHashRoute } from './utils/hashRoute';
 import {
   parseStopsJson,
   parsePolylineJson,
@@ -64,7 +67,13 @@ interface FleetPortalProps {
 }
 
 const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
-  const [activeTab, setActiveTab] = useState<'operations' | 'buses' | 'users' | 'sos'>('operations');
+  const [activeTab, setActiveTabState] = useState<'operations' | 'buses' | 'users' | 'sos'>('operations');
+  // Day and passenger pages are opened by address; the sidebar returns to the main screens
+  const route = useHashRoute();
+  const setActiveTab = (tab: 'operations' | 'buses' | 'users' | 'sos') => {
+    navigate(null);
+    setActiveTabState(tab);
+  };
   const [selectedDetailBusId, setSelectedDetailBusId] = useState<string | null>(null);
   const [selectedMapBusFilter, setSelectedMapBusFilter] = useState<string>('all');
 
@@ -835,7 +844,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
             <nav className="sidebar-nav" aria-label="Primary navigation">
               <button
                 type="button"
-                className={`nav-item ${activeTab === 'operations' ? 'active' : ''}`}
+                className={`nav-item ${!route && activeTab === 'operations' ? 'active' : ''}`}
                 onClick={() => setActiveTab('operations')}
               >
                 <span className="nav-item-left">
@@ -851,7 +860,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
 
               <button
                 type="button"
-                className={`nav-item ${activeTab === 'buses' ? 'active' : ''}`}
+                className={`nav-item ${!route && activeTab === 'buses' ? 'active' : ''}`}
                 onClick={() => {
                   setSelectedDetailBusId(null);
                   setActiveTab('buses');
@@ -868,7 +877,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
 
               <button
                 type="button"
-                className={`nav-item ${activeTab === 'users' ? 'active' : ''}`}
+                className={`nav-item ${!route && activeTab === 'users' ? 'active' : ''}`}
                 onClick={() => setActiveTab('users')}
               >
                 <span className="nav-item-left">
@@ -882,7 +891,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
 
               <button
                 type="button"
-                className={`nav-item ${activeTab === 'sos' ? 'active' : ''}`}
+                className={`nav-item ${!route && activeTab === 'sos' ? 'active' : ''}`}
                 onClick={() => setActiveTab('sos')}
               >
                 <span className="nav-item-left">
@@ -969,14 +978,35 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
           </div>
         )}
 
+        {route?.page === 'day' && (
+          <DayReportPage
+            date={route.date}
+            trips={trips}
+            attendanceLogs={attendanceLogs}
+            buses={buses}
+            users={users}
+          />
+        )}
+        {route?.page === 'student' && (
+          <StudentHistoryPage
+            loginId={route.loginId}
+            month={route.month}
+            trips={trips}
+            attendanceLogs={attendanceLogs}
+            users={users}
+          />
+        )}
+
+        {!route && (
         <header className="page-header">
           <div>
             <h1 className="page-title">{headerMeta[activeTab].title}</h1>
             <p className="page-subtitle">{headerMeta[activeTab].subtitle}</p>
           </div>
         </header>
+        )}
 
-        {activeTab === 'operations' && (
+        {!route && activeTab === 'operations' && (
           <div className="space-y-5">
             <section className="kpi-grid">
               <div className="kpi-card">
@@ -1167,7 +1197,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
           </div>
         )}
 
-        {activeTab === 'buses' && (
+        {!route && activeTab === 'buses' && (
           selectedDetailBusId && buses.some((b) => b.busId === selectedDetailBusId) ? (
             <BusDetailView
               bus={buses.find((b) => b.busId === selectedDetailBusId)!}
@@ -1193,7 +1223,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
           )
         )}
 
-        {activeTab === 'users' && (
+        {!route && activeTab === 'users' && (
           <UsersManager
             users={users}
             buses={buses}
@@ -1207,7 +1237,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
           />
         )}
 
-        {activeTab === 'sos' && (
+        {!route && activeTab === 'sos' && (
           <SosConsoleView
             buses={buses}
             trips={trips}
