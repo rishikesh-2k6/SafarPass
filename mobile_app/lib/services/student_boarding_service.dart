@@ -322,6 +322,9 @@ class ParentWardStatusData {
   /// Bus the ward is riding now (may differ from the assigned bus)
   final String? currentBusId;
 
+  /// Ward is on a bus right now
+  final bool wardOnBoard;
+
   const ParentWardStatusData({
     required this.success,
     this.message,
@@ -338,6 +341,7 @@ class ParentWardStatusData {
     this.campusTrip = const WardTripLegStatus(direction: 'to_campus'),
     this.homeTrip = const WardTripLegStatus(direction: 'to_home'),
     this.currentBusId,
+    this.wardOnBoard = false,
   });
 }
 
@@ -761,6 +765,7 @@ class StudentBoardingService {
           fallbackDirection: 'to_home',
         ),
         currentBusId: payload['currentBusId'] as String?,
+        wardOnBoard: payload['currentRide'] != null,
       );
     } catch (e) {
       safePrint('Error fetching parent ward status: $e');

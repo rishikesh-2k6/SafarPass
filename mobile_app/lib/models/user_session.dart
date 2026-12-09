@@ -22,6 +22,10 @@ class UserSession {
   final String? wardLoginId;
   final String? wardName;
   final String? wardBusId;
+
+  /// Passenger's own stops, or the ward's for a parent (JSON {name, lat, lng})
+  final String? pickupStopJson;
+  final String? dropStopJson;
   final bool wardFeePaid;
 
   const UserSession({
@@ -46,6 +50,8 @@ class UserSession {
     this.wardLoginId,
     this.wardName,
     this.wardBusId,
+    this.pickupStopJson,
+    this.dropStopJson,
     this.wardFeePaid = true,
   });
 
@@ -79,6 +85,10 @@ class UserSession {
       wardLoginId: ward?['loginId'] as String? ?? user['parentOfStudentId'] as String?,
       wardName: ward?['fullName'] as String?,
       wardBusId: ward?['assignedBusId'] as String? ?? assignedBus,
+      pickupStopJson:
+          ward?['pickupStopJson'] as String? ?? user['pickupStopJson'] as String?,
+      dropStopJson:
+          ward?['dropStopJson'] as String? ?? user['dropStopJson'] as String?,
       wardFeePaid: ward?['feePaid'] as bool? ?? true,
     );
   }

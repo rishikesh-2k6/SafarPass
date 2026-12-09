@@ -23,6 +23,7 @@ import { BusDetailView } from './components/BusDetailView';
 import { UsersManager } from './components/UsersManager';
 import { OperationsCalendarPanel } from './components/OperationsCalendarPanel';
 import { SosConsoleView } from './components/SosConsoleView';
+import { GlidingMarker } from './components/GlidingMarker';
 import {
   parseStopsJson,
   parsePolylineJson,
@@ -1106,7 +1107,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
                       </Marker>
                     ))}
                     {displayLocations.map((bus) => (
-                      <Marker
+                      <GlidingMarker
                         key={bus.busId}
                         position={[bus.lat || 16.4632, bus.lng || 80.5064]}
                         icon={busMarkerIcon}
@@ -1146,7 +1147,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
                             </div>
                           </div>
                         </Popup>
-                      </Marker>
+                      </GlidingMarker>
                     ))}
                   </MapContainer>
                 </div>

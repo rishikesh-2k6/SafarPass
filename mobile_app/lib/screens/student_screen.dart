@@ -7,7 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/user_session.dart';
 import '../services/emergency_buzzer_service.dart';
 import '../services/student_boarding_service.dart';
+import '../utils/bus_motion.dart';
 import '../utils/route_helpers.dart';
+import '../utils/route_progress.dart';
+import '../widgets/live_bus_widgets.dart';
 import '../widgets/change_pin_dialog.dart';
 
 class StudentScreen extends StatefulWidget {
@@ -19,7 +22,8 @@ class StudentScreen extends StatefulWidget {
   State<StudentScreen> createState() => _StudentScreenState();
 }
 
-class _StudentScreenState extends State<StudentScreen> {
+class _StudentScreenState extends State<StudentScreen>
+    with TickerProviderStateMixin {
   late final StudentBoardingService _boardingService;
   final MapController _mapController = MapController();
   final MobileScannerController _scannerController = MobileScannerController();
@@ -51,6 +55,12 @@ class _StudentScreenState extends State<StudentScreen> {
     super.initState();
     _boardingService = StudentBoardingService(session: widget.session);
     _busLocation = _boardingService.currentBusLocation;
+    _motion = BusMotion(
+      vsync: this,
+      initial: LatLng(_busLocation.lat, _busLocation.lng),
+      heading: _busLocation.heading,
+    );
+    _motion.pose.addListener(_followPose);
     _refreshRideStatus();
     // Picks up drop-offs recorded by the driver or at trip end
     _rideStatusTimer = Timer.periodic(
@@ -71,20 +81,58 @@ class _StudentScreenState extends State<StudentScreen> {
         }
       }
       if (mounted) {
-        setState(() {
-          _busLocation = loc;
-        });
-        if (_isMapReady && _followBus) {
-          _mapController.move(
-            LatLng(loc.lat, loc.lng),
-            _mapController.camera.zoom,
-          );
-        }
+        _onBusFix(loc);
       }
     });
   }
 
   bool get _canTriggerPassengerSos => _currentRide?.isOnBoard == true;
+
+  // Smooth movement and arrival estimates
+  late final BusMotion _motion;
+  double _speedKmh = 0;
+  String? _nearbyAlertTripId;
+
+  void _followPose() {
+    if (_isMapReady && _followBus) {
+      _mapController.move(_motion.pose.value.position, _mapController.camera.zoom);
+    }
+  }
+
+  void _onBusFix(BusLocationData loc) {
+    setState(() => _busLocation = loc);
+    _motion.moveTo(LatLng(loc.lat, loc.lng), loc.heading);
+    // Smoothed recent speed, so one red light does not swing the arrival time
+    _speedKmh = loc.speed > 2 ? (_speedKmh == 0 ? loc.speed : _speedKmh * 0.7 + loc.speed * 0.3) : _speedKmh * 0.9;
+  }
+
+  bool get _tripLive =>
+      _busLocation.tripId.isNotEmpty &&
+      (_busLocation.tripStatus == 'active' || _busLocation.tripStatus == 'sos');
+
+  /// One in-app alert per trip when the bus is close to the passenger's stop.
+  void _maybeAlertBusNearby(RouteProgress p, BusStopPoint? target) {
+    if (target == null || _currentRide != null || p.targetPassed) return;
+    if (_nearbyAlertTripId == _busLocation.tripId) return;
+    final bool near = (p.etaMinutes != null && p.etaMinutes! <= 5) ||
+        (p.stopsAway != null && p.stopsAway! <= 2);
+    if (!near) return;
+    _nearbyAlertTripId = _busLocation.tripId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFF065F46),
+          duration: const Duration(seconds: 6),
+          content: Text(
+            p.etaMinutes != null
+                ? 'Your bus is about ${p.etaMinutes} min from ${target.name}.'
+                : 'Your bus is ${p.stopsAway} stops from ${target.name}.',
+          ),
+        ),
+      );
+    });
+  }
 
   Future<void> _refreshRideStatus() async {
     final status = await _boardingService.fetchRideStatus();
@@ -155,7 +203,8 @@ class _StudentScreenState extends State<StudentScreen> {
     if (!mounted) return;
     final target = latest ?? _busLocation;
     if (_isMapReady) {
-      _mapController.move(LatLng(target.lat, target.lng), 16.0);
+      _motion.moveTo(LatLng(target.lat, target.lng), target.heading);
+      _mapController.move(_motion.pose.value.position, 16.0);
     }
   }
 
@@ -240,6 +289,8 @@ class _StudentScreenState extends State<StudentScreen> {
     EmergencyBuzzerService.instance.stopBuzzer();
     _boardingService.dispose();
     _scannerController.dispose();
+    _motion.pose.removeListener(_followPose);
+    _motion.dispose();
     _mapController.dispose();
     super.dispose();
   }
@@ -256,6 +307,23 @@ class _StudentScreenState extends State<StudentScreen> {
       _busLocation.routePolylineJson ?? widget.session.routePolylineJson,
       routeStops,
     );
+    final bool onBoard = _currentRide?.isOnBoard == true;
+    final BusStopPoint? targetStop = viewerTargetStop(
+      pickup: parseStopPoint(widget.session.pickupStopJson),
+      drop: parseStopPoint(widget.session.dropStopJson),
+      tripDirection: _busLocation.tripDirection,
+      onBoard: onBoard,
+    );
+    final RouteProgress? progress = _tripLive
+        ? computeRouteProgress(
+            route: routePolyline,
+            stops: routeStops,
+            bus: LatLng(_busLocation.lat, _busLocation.lng),
+            target: targetStop,
+            speedKmh: _speedKmh,
+          )
+        : null;
+    if (progress != null) _maybeAlertBusNearby(progress, targetStop);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -458,13 +526,12 @@ class _StudentScreenState extends State<StudentScreen> {
                             FlutterMap(
                               mapController: _mapController,
                               options: MapOptions(
-                                initialCenter:
-                                    LatLng(_busLocation.lat, _busLocation.lng),
+                                initialCenter: _motion.pose.value.position,
                                 initialZoom: 15.0,
                                 onMapReady: () {
                                   _isMapReady = true;
                                   _mapController.move(
-                                    LatLng(_busLocation.lat, _busLocation.lng),
+                                    _motion.pose.value.position,
                                     15.5,
                                   );
                                 },
@@ -490,8 +557,15 @@ class _StudentScreenState extends State<StudentScreen> {
                                         points: routePolyline,
                                         strokeWidth: 4.0,
                                         color: const Color(0xFF10B981)
-                                            .withValues(alpha: 0.8),
+                                            .withValues(alpha: progress != null ? 0.35 : 0.8),
                                       ),
+                                      // Road still to cover to this passenger's stop
+                                      if (progress != null && progress.ahead.length >= 2)
+                                        Polyline(
+                                          points: progress.ahead,
+                                          strokeWidth: 6.0,
+                                          color: const Color(0xFF059669),
+                                        ),
                                     ],
                                   ),
                                 MarkerLayer(
@@ -529,14 +603,21 @@ class _StudentScreenState extends State<StudentScreen> {
                                           ),
                                         ),
                                       ),
-                                    Marker(
-                                      point: LatLng(
-                                          _busLocation.lat, _busLocation.lng),
-                                      width: 48,
-                                      height: 48,
-                                      child: _buildBusMarker(),
-                                    ),
                                   ],
+                                ),
+                                // Only this layer rebuilds while the bus glides
+                                ValueListenableBuilder<BusPose>(
+                                  valueListenable: _motion.pose,
+                                  builder: (_, pose, _) => MarkerLayer(
+                                    markers: [
+                                      Marker(
+                                        point: pose.position,
+                                        width: 56,
+                                        height: 56,
+                                        child: BusHeadingMarker(heading: pose.heading),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
@@ -743,6 +824,16 @@ class _StudentScreenState extends State<StudentScreen> {
                         ),
                       ),
                     ),
+                    if (progress != null) ...[
+                      const SizedBox(height: 12),
+                      ArrivalCard(
+                        progress: progress,
+                        stops: routeStops,
+                        target: targetStop,
+                        targetLabel: targetStop?.name ?? 'your stop',
+                        onBoard: onBoard,
+                      ),
+                    ],
                     const SizedBox(height: 16),
 
                     // Bottom Boarding Card
@@ -870,28 +961,6 @@ class _StudentScreenState extends State<StudentScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildBusMarker() {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF10B981),
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF10B981).withValues(alpha: 0.4),
-            blurRadius: 8,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: const Icon(
-        Icons.directions_bus_rounded,
-        color: Colors.white,
-        size: 26,
       ),
     );
   }

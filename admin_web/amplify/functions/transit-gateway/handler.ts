@@ -580,6 +580,8 @@ async function handleMobileLogin(
     assignedBusId: string;
     feePaid: boolean;
     feeValidUntil: string | null;
+    pickupStopJson: string | null;
+    dropStopJson: string | null;
   } | null = null;
 
   let wardUserRecord: { feePaid?: boolean | null; feeValidUntil?: string | null } | null = null;
@@ -606,6 +608,8 @@ async function handleMobileLogin(
         assignedBusId: effectiveBusId,
         feePaid: ward.feePaid ?? true,
         feeValidUntil: ward.feeValidUntil ?? null,
+        pickupStopJson: ward.pickupStopJson ?? null,
+        dropStopJson: ward.dropStopJson ?? null,
       };
     }
   }
@@ -655,6 +659,9 @@ async function handleMobileLogin(
       feeValidUntil: user.feeValidUntil ?? null,
       feeReceiptId: user.feeReceiptId ?? null,
       busOverrideActive: userFee.isBusOverrideActive,
+      // Their stops, for arrival times on the live map
+      pickupStopJson: user.pickupStopJson ?? null,
+      dropStopJson: user.dropStopJson ?? null,
     },
     bus: bus
       ? {
