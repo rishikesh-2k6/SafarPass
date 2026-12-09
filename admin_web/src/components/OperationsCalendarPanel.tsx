@@ -1,6 +1,6 @@
 import { useState, useMemo, type FC } from 'react';
 import type { Schema } from '../../amplify/data/resource';
-import { toLocalDateKey } from '../utils/routeUtils';
+import { toLocalDateKey, formatAlightMethod } from '../utils/routeUtils';
 import { TripDetailModal } from './TripDetailModal';
 import {
   Calendar,
@@ -364,8 +364,8 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                   <th>Passenger name</th>
                   <th>Login ID</th>
                   <th>Bus ID</th>
-                  <th>Scanned at</th>
-                  <th>Coordinates</th>
+                  <th>Got on</th>
+                  <th>Got off</th>
                 </tr>
               </thead>
               <tbody>
@@ -379,20 +379,43 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                             Grace
                           </span>
                         )}
+                        {log.isGuest && (
+                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-[rgba(59,130,246,0.14)] text-[#7aa7f7]">
+                            Guest
+                          </span>
+                        )}
                       </td>
                       <td className="text-[#a3a9b8] font-mono text-xs">{log.studentId}</td>
                       <td>
                         <span className="bus-pill">{log.busId}</span>
                       </td>
-                      <td className="text-[#a3a9b8] text-xs font-mono">
-                        {log.scannedAt
-                          ? new Date(log.scannedAt).toLocaleTimeString()
-                          : 'Just now'}
+                      <td className="text-[#a3a9b8] text-xs">
+                        <span className="font-mono">
+                          {log.scannedAt
+                            ? new Date(log.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                            : 'Just now'}
+                        </span>
+                        {log.boardStopName && (
+                          <span className="block text-[#7a8296]">{log.boardStopName}</span>
+                        )}
                       </td>
-                      <td className="text-[#7a8296] font-mono text-xs">
-                        {log.scanLat != null && log.scanLng != null
-                          ? `${log.scanLat.toFixed(4)}, ${log.scanLng.toFixed(4)}`
-                          : 'Manual entry'}
+                      <td className="text-[#a3a9b8] text-xs">
+                        {log.alightedAt ? (
+                          <>
+                            <span className="font-mono">
+                              {new Date(log.alightedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                            <span
+                              className={`block ${log.alightMethod === 'missed_scan' ? 'text-[#e5a93b]' : 'text-[#7a8296]'}`}
+                            >
+                              {[log.alightStopName, formatAlightMethod(log.alightMethod)]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[#4cc38a]">On board</span>
+                        )}
                       </td>
                     </tr>
                   ))

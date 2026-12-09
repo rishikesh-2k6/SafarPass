@@ -267,6 +267,27 @@ export function toLocalDateKey(iso?: string | null): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Passengers on the bus right now; older records only have the total boarded. */
+export function onBoardOf(
+  loc?: { onBoardCount?: number | null; boardedCount?: number | null } | null,
+): number {
+  return loc?.onBoardCount ?? loc?.boardedCount ?? 0;
+}
+
+const ALIGHT_METHOD_LABELS: Record<string, string> = {
+  scan: 'Scanned off',
+  trip_end: 'At trip end',
+  missed_scan: 'Missed scan-off',
+  transfer: 'Changed bus',
+  driver: 'Marked off by driver',
+  admin: 'Marked off by admin',
+  breakdown: 'Breakdown',
+};
+
+export function formatAlightMethod(method?: string | null): string {
+  return method ? ALIGHT_METHOD_LABELS[method] ?? method : '';
+}
+
 export function formatSosCategoryLabel(cat?: string | null): string {
   if (cat === 'accident') return 'Accident';
   if (cat === 'mechanical') return 'Mechanical';

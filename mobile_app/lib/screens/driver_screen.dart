@@ -79,8 +79,8 @@ class _DriverScreenState extends State<DriverScreen> {
 
     _boardedSub = _telemetryService.boardedCountStream.listen((count) {
       if (mounted) {
-        if (count > _previousBoardedCount) {
-          _speakBoarded(count);
+        if (count != _previousBoardedCount) {
+          _speakOnBoard(count, gotOn: count > _previousBoardedCount);
         }
         setState(() {
           _previousBoardedCount = count;
@@ -128,9 +128,11 @@ class _DriverScreenState extends State<DriverScreen> {
     });
   }
 
-  Future<void> _speakBoarded(int count) async {
+  Future<void> _speakOnBoard(int count, {required bool gotOn}) async {
     try {
-      await _flutterTts.speak('Boarded $count');
+      await _flutterTts.speak(
+        gotOn ? 'Boarded. $count on board' : 'Got off. $count on board',
+      );
     } catch (e) {
       debugPrint('TTS speak error: $e');
     }
@@ -1055,7 +1057,7 @@ class _DriverScreenState extends State<DriverScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'PASSENGERS BOARDED',
+                            'ON BOARD NOW',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -1077,11 +1079,16 @@ class _DriverScreenState extends State<DriverScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981),
+                          // Red once the bus is over its seat capacity
+                          color: _boardedCount > widget.session.busCapacity
+                              ? const Color(0xFFDC2626)
+                              : const Color(0xFF10B981),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          '$_boardedCount',
+                          _boardedCount > widget.session.busCapacity
+                              ? '$_boardedCount/${widget.session.busCapacity}'
+                              : '$_boardedCount',
                           style: const TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w900,

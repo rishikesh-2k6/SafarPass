@@ -234,7 +234,7 @@ class DriverTelemetryService {
     }
 
     isTripActive = true;
-    boardedCount = (result['boardedCount'] as num?)?.toInt() ?? 0;
+    boardedCount = ((result['onBoardCount'] ?? result['boardedCount']) as num?)?.toInt() ?? 0;
     if (!_isDisposed) {
       _boardedCountStreamController.add(boardedCount);
       _tripStateStreamController.add(true);
@@ -407,7 +407,7 @@ class DriverTelemetryService {
         }
       }
 
-      final int? serverCount = (result['boardedCount'] as num?)?.toInt();
+      final int? serverCount = ((result['onBoardCount'] ?? result['boardedCount']) as num?)?.toInt();
       if (serverCount != null && serverCount != boardedCount) {
         boardedCount = serverCount;
         if (!_isDisposed) {
@@ -480,6 +480,7 @@ class DriverTelemetryService {
           speed
           heading
           boardedCount
+          onBoardCount
           destination
           tripStatus
           sosCategory
@@ -511,7 +512,7 @@ class DriverTelemetryService {
               final Map<String, dynamic>? loc =
                   map['onUpdateBusLocation'] as Map<String, dynamic>?;
               if (loc != null && loc['busId'] == busId) {
-                final int? newCount = (loc['boardedCount'] as num?)?.toInt();
+                final int? newCount = ((loc['onBoardCount'] ?? loc['boardedCount']) as num?)?.toInt();
                 if (newCount != null && newCount != boardedCount) {
                   boardedCount = newCount;
                   if (!_isDisposed) {

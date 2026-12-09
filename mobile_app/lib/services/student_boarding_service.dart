@@ -15,6 +15,7 @@ class BusLocationData {
   final double speed;
   final double heading;
   final int boardedCount;
+  final int onBoardCount;
   final String destination;
   final String? tripDirection;
   final String? stopsJson;
@@ -37,6 +38,7 @@ class BusLocationData {
     required this.speed,
     required this.heading,
     required this.boardedCount,
+    this.onBoardCount = 0,
     this.destination = '',
     this.tripDirection,
     this.stopsJson,
@@ -84,6 +86,9 @@ class BusLocationData {
       speed: (json['speed'] as num?)?.toDouble() ?? 0.0,
       heading: (json['heading'] as num?)?.toDouble() ?? 0.0,
       boardedCount: (json['boardedCount'] as num?)?.toInt() ?? 0,
+      onBoardCount: (json['onBoardCount'] as num?)?.toInt() ??
+          (json['boardedCount'] as num?)?.toInt() ??
+          0,
       destination: (json['destination'] as String?) ?? '',
       tripDirection: json['tripDirection'] as String?,
       stopsJson: json['stopsJson'] as String?,
@@ -112,6 +117,14 @@ class BoardingResult {
   final String? studentName;
   final DateTime? boardedAt;
 
+  /// boarded | alighted | confirm_alight | too_soon (null for plain errors)
+  final String? action;
+  final bool needsConfirmation;
+  final String? stopName;
+  final bool isGuest;
+  final bool overCapacity;
+  final DateTime? alightedAt;
+
   const BoardingResult({
     required this.isSuccess,
     required this.message,
@@ -120,7 +133,110 @@ class BoardingResult {
     this.studentId,
     this.studentName,
     this.boardedAt,
+    this.action,
+    this.needsConfirmation = false,
+    this.stopName,
+    this.isGuest = false,
+    this.overCapacity = false,
+    this.alightedAt,
   });
+
+  factory BoardingResult.fromPayload(Map<String, dynamic> p) {
+    DateTime? time(String key) {
+      final String? raw = p[key] as String?;
+      return raw != null ? DateTime.tryParse(raw) : null;
+    }
+
+    return BoardingResult(
+      isSuccess: p['success'] == true,
+      message: p['message'] as String? ?? 'Scan could not be verified.',
+      tripId: p['tripId'] as String?,
+      busId: p['busId'] as String?,
+      studentId: p['studentId'] as String?,
+      studentName: p['studentName'] as String?,
+      boardedAt: time('boardedAt'),
+      action: p['action'] as String?,
+      needsConfirmation: p['needsConfirmation'] == true,
+      stopName: p['stopName'] as String?,
+      isGuest: p['isGuest'] == true,
+      overCapacity: p['overCapacity'] == true,
+      alightedAt: time('alightedAt'),
+    );
+  }
+}
+
+/// One ride: getting on and (once it happens) getting off.
+class RideInfo {
+  final String tripId;
+  final String busId;
+  final String? tripDirection;
+  final String? tripStatus;
+  final DateTime? boardedAt;
+  final String? boardStopName;
+  final DateTime? alightedAt;
+  final String? alightStopName;
+  final String? alightMethod;
+  final bool isGuest;
+
+  const RideInfo({
+    required this.tripId,
+    required this.busId,
+    this.tripDirection,
+    this.tripStatus,
+    this.boardedAt,
+    this.boardStopName,
+    this.alightedAt,
+    this.alightStopName,
+    this.alightMethod,
+    this.isGuest = false,
+  });
+
+  bool get isOnBoard =>
+      alightedAt == null && (tripStatus == 'active' || tripStatus == 'sos');
+
+  static RideInfo? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final Map<String, dynamic> m = Map<String, dynamic>.from(raw);
+    DateTime? time(String key) {
+      final String? v = m[key] as String?;
+      return v != null ? DateTime.tryParse(v) : null;
+    }
+
+    return RideInfo(
+      tripId: m['tripId'] as String? ?? '',
+      busId: m['busId'] as String? ?? '',
+      tripDirection: m['tripDirection'] as String?,
+      tripStatus: m['tripStatus'] as String?,
+      boardedAt: time('boardedAt'),
+      boardStopName: m['boardStopName'] as String?,
+      alightedAt: time('alightedAt'),
+      alightStopName: m['alightStopName'] as String?,
+      alightMethod: m['alightMethod'] as String?,
+      isGuest: m['isGuest'] == true,
+    );
+  }
+}
+
+/// Human label for how a ride's drop-off was recorded.
+String describeAlightMethod(String? method) {
+  switch (method) {
+    case 'scan':
+      return 'Scanned off';
+    case 'trip_end':
+      return 'At trip end';
+    case 'missed_scan':
+      return 'Missed scan-off';
+    case 'transfer':
+      return 'Changed bus';
+    case 'driver':
+      return 'Marked off by driver';
+    case 'admin':
+      return 'Marked off by admin';
+    case 'breakdown':
+      return 'Bus breakdown';
+    default:
+      return '';
+  }
 }
 
 class WardTripLegStatus {
@@ -132,6 +248,12 @@ class WardTripLegStatus {
   final DateTime? endedAt;
   final bool wardBoarded;
   final DateTime? boardedAt;
+  final String? boardStopName;
+  final DateTime? alightedAt;
+  final String? alightStopName;
+  final String? alightMethod;
+  final String? rideBusId;
+  final bool isGuest;
 
   const WardTripLegStatus({
     this.tripId,
@@ -142,6 +264,12 @@ class WardTripLegStatus {
     this.endedAt,
     this.wardBoarded = false,
     this.boardedAt,
+    this.boardStopName,
+    this.alightedAt,
+    this.alightStopName,
+    this.alightMethod,
+    this.rideBusId,
+    this.isGuest = false,
   });
 
   factory WardTripLegStatus.fromJson(
@@ -155,6 +283,7 @@ class WardTripLegStatus {
     final String? startStr = map['startedAt'] as String?;
     final String? endStr = map['endedAt'] as String?;
     final String? boardedStr = map['boardedAt'] as String?;
+    final String? alightedStr = map['alightedAt'] as String?;
     return WardTripLegStatus(
       tripId: map['tripId'] as String?,
       direction: (map['direction'] as String?) ?? fallbackDirection,
@@ -164,6 +293,12 @@ class WardTripLegStatus {
       endedAt: endStr != null ? DateTime.tryParse(endStr) : null,
       wardBoarded: map['wardBoarded'] as bool? ?? false,
       boardedAt: boardedStr != null ? DateTime.tryParse(boardedStr) : null,
+      boardStopName: map['boardStopName'] as String?,
+      alightedAt: alightedStr != null ? DateTime.tryParse(alightedStr) : null,
+      alightStopName: map['alightStopName'] as String?,
+      alightMethod: map['alightMethod'] as String?,
+      rideBusId: map['rideBusId'] as String?,
+      isGuest: map['isGuest'] == true,
     );
   }
 }
@@ -184,6 +319,9 @@ class ParentWardStatusData {
   final WardTripLegStatus campusTrip;
   final WardTripLegStatus homeTrip;
 
+  /// Bus the ward is riding now (may differ from the assigned bus)
+  final String? currentBusId;
+
   const ParentWardStatusData({
     required this.success,
     this.message,
@@ -199,13 +337,16 @@ class ParentWardStatusData {
     this.activeDriverId,
     this.campusTrip = const WardTripLegStatus(direction: 'to_campus'),
     this.homeTrip = const WardTripLegStatus(direction: 'to_home'),
+    this.currentBusId,
   });
 }
 
 class StudentBoardingService {
   final UserSession session;
 
-  String get targetBusId => session.wardBusId ?? session.assignedBusId;
+  // Bus shown on the map; follows the passenger onto another bus when they board one
+  late String _targetBusId = session.wardBusId ?? session.assignedBusId;
+  String get targetBusId => _targetBusId;
 
   late BusLocationData _currentBusLocation;
   BusLocationData get currentBusLocation => _currentBusLocation;
@@ -250,6 +391,49 @@ class StudentBoardingService {
     }
   }
 
+  /// Switches live tracking to another bus, e.g. after boarding it as a guest.
+  Future<void> trackBus(String busId) async {
+    if (busId.isEmpty || busId == _targetBusId || _isDisposed) return;
+    _targetBusId = busId;
+    _currentBusLocation = BusLocationData.initial(busId: busId);
+    _busLocationStreamController.add(_currentBusLocation);
+    await fetchInitialBusLocation();
+  }
+
+  /// The passenger's ride right now, plus today's rides, from the server.
+  Future<({RideInfo? current, List<RideInfo> today})?> fetchRideStatus() async {
+    const String query = r'''
+      query PassengerRideStatus($sessionToken: String!) {
+        passengerRideStatus(sessionToken: $sessionToken)
+      }
+    ''';
+    try {
+      final response = await Amplify.API
+          .query(
+            request: GraphQLRequest<String>(
+              document: query,
+              variables: {'sessionToken': session.sessionToken},
+              authorizationMode: APIAuthorizationType.apiKey,
+            ),
+          )
+          .response;
+      if (response.errors.isNotEmpty || response.data == null) return null;
+      final Map<String, dynamic>? outer =
+          jsonDecode(response.data!) as Map<String, dynamic>?;
+      final Map<String, dynamic>? payload =
+          decodeAwsJsonPayload(outer?['passengerRideStatus']);
+      if (payload == null || payload['success'] != true) return null;
+      final List<dynamic> rawToday = payload['todayRides'] as List<dynamic>? ?? [];
+      return (
+        current: RideInfo.fromJson(payload['currentRide']),
+        today: rawToday.map(RideInfo.fromJson).whereType<RideInfo>().toList(),
+      );
+    } catch (e) {
+      safePrint('Error fetching ride status: $e');
+      return null;
+    }
+  }
+
   Future<void> initLiveLocation() async {
     await fetchInitialBusLocation();
     subscribeToBusLocation();
@@ -277,6 +461,7 @@ class StudentBoardingService {
           speed
           heading
           boardedCount
+          onBoardCount
           destination
           tripDirection
           stopsJson
@@ -330,6 +515,7 @@ class StudentBoardingService {
           speed
           heading
           boardedCount
+          onBoardCount
           destination
           tripDirection
           stopsJson
@@ -356,6 +542,7 @@ class StudentBoardingService {
           speed
           heading
           boardedCount
+          onBoardCount
           destination
           tripDirection
           stopsJson
@@ -420,8 +607,9 @@ class StudentBoardingService {
 
   /// Server-verified boarding via transit-gateway Lambda.
   Future<BoardingResult> verifyAndBoard(
-    String rawQrPayload,
-  ) async {
+    String rawQrPayload, {
+    bool confirmAlight = false,
+  }) async {
     final List<String> parts = rawQrPayload.trim().split('|');
     if (parts.length != 4) {
       return const BoardingResult(
@@ -462,12 +650,14 @@ class StudentBoardingService {
         $qrPayload: String!
         $scanLat: Float
         $scanLng: Float
+        $confirmAlight: Boolean
       ) {
         verifyStudentBoarding(
           sessionToken: $sessionToken
           qrPayload: $qrPayload
           scanLat: $scanLat
           scanLng: $scanLng
+          confirmAlight: $confirmAlight
         )
       }
     ''';
@@ -480,6 +670,7 @@ class StudentBoardingService {
           'qrPayload': rawQrPayload.trim(),
           'scanLat': position.latitude,
           'scanLng': position.longitude,
+          'confirmAlight': confirmAlight,
         },
         authorizationMode: APIAuthorizationType.apiKey,
       );
@@ -505,26 +696,7 @@ class StudentBoardingService {
         );
       }
 
-      if (payload['success'] != true) {
-        return BoardingResult(
-          isSuccess: false,
-          message:
-              payload['message'] as String? ?? 'Boarding verification failed.',
-        );
-      }
-
-      final String? boardedAtStr = payload['boardedAt'] as String?;
-      return BoardingResult(
-        isSuccess: true,
-        message: payload['message'] as String? ?? 'Boarding Verified!',
-        tripId: payload['tripId'] as String?,
-        busId: payload['busId'] as String?,
-        studentId: payload['studentId'] as String?,
-        studentName: payload['studentName'] as String?,
-        boardedAt: boardedAtStr != null
-            ? DateTime.tryParse(boardedAtStr) ?? DateTime.now()
-            : DateTime.now(),
-      );
+      return BoardingResult.fromPayload(payload);
     } catch (e) {
       safePrint('Error verifying boarding on server: $e');
       return const BoardingResult(
@@ -588,6 +760,7 @@ class StudentBoardingService {
           payload['homeTrip'],
           fallbackDirection: 'to_home',
         ),
+        currentBusId: payload['currentBusId'] as String?,
       );
     } catch (e) {
       safePrint('Error fetching parent ward status: $e');

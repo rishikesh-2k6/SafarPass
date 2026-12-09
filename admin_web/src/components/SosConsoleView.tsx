@@ -3,6 +3,7 @@ import type { Schema } from '../../amplify/data/resource';
 import {
   parseSosReporters,
   formatSosCategoryLabel,
+  onBoardOf,
 } from '../utils/routeUtils';
 import {
   AlertTriangle,
@@ -142,7 +143,7 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
               const reporters = parseSosReporters(trip.sosReporterIdsJson).filter(
                 (r) => !r.resolvedAt,
               );
-              const boardedCount = loc?.boardedCount ?? 0;
+              const boardedCount = onBoardOf(loc);
               return (
                 <div
                   key={trip.id}
@@ -168,7 +169,7 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
                     <div className="tabular-nums">
                       Driver: <strong className="font-medium text-[#eef0f5]">{trip.driverId}</strong>
                       <span className="mx-2 text-[#7a8296]">·</span>
-                      Boarded: <strong className="font-medium text-[#eef0f5]">{boardedCount}</strong>
+                      On board: <strong className="font-medium text-[#eef0f5]">{boardedCount}</strong>
                     </div>
                     {loc && (
                       <div className="flex items-center gap-2">

@@ -35,6 +35,11 @@ class _StudentScreenState extends State<StudentScreen> {
   String? _activeBuzzerBanner;
   String? _dismissedBuzzerId;
   BoardingResult? _boardingResult;
+  // The passenger's current ride from the server, so it survives app restarts
+  RideInfo? _currentRide;
+  Timer? _rideStatusTimer;
+  // Shows the scanner while on board, to scan off
+  bool _scanToGetOff = false;
 
   String get _studentId => widget.session.loginId;
   String get _studentName => widget.session.fullName;
@@ -46,6 +51,12 @@ class _StudentScreenState extends State<StudentScreen> {
     super.initState();
     _boardingService = StudentBoardingService(session: widget.session);
     _busLocation = _boardingService.currentBusLocation;
+    _refreshRideStatus();
+    // Picks up drop-offs recorded by the driver or at trip end
+    _rideStatusTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _refreshRideStatus(),
+    );
     _busLocationSub = _boardingService.busLocationStream.listen((loc) {
       if (loc.buzzerAlertId != null &&
           loc.buzzerAlertId!.isNotEmpty &&
@@ -73,10 +84,42 @@ class _StudentScreenState extends State<StudentScreen> {
     });
   }
 
-  bool get _canTriggerPassengerSos =>
-      (_boardingResult?.isSuccess == true) &&
-      (_busLocation.tripId.isNotEmpty) &&
-      (_busLocation.tripStatus != 'completed');
+  bool get _canTriggerPassengerSos => _currentRide?.isOnBoard == true;
+
+  Future<void> _refreshRideStatus() async {
+    final status = await _boardingService.fetchRideStatus();
+    if (!mounted || status == null) return;
+    final RideInfo? current =
+        status.current?.isOnBoard == true ? status.current : null;
+    setState(() => _currentRide = current);
+    // Follow the bus the passenger is actually on, or go back to their own bus
+    await _boardingService.trackBus(current?.busId ?? _assignedBusId);
+  }
+
+  Future<bool> _confirmGetOff(String? stopName) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Get off here?'),
+        content: Text(
+          stopName != null
+              ? 'Your drop-off will be recorded near $stopName.'
+              : 'Your drop-off will be recorded at your current location.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Stay on bus'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Get off'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
 
   Future<void> _handlePassengerSos() async {
     if (!_canTriggerPassengerSos || _isSendingSos) return;
@@ -142,17 +185,38 @@ class _StudentScreenState extends State<StudentScreen> {
           _isProcessingScan = true;
         });
 
-        final result = await _boardingService.verifyAndBoard(rawVal);
+        BoardingResult result = await _boardingService.verifyAndBoard(rawVal);
+        if (!mounted) return;
 
-        if (mounted) {
-          if (result.isSuccess) {
-            await _scannerController.stop();
+        // Already on this bus: the same QR gets them off, after confirming
+        if (result.needsConfirmation) {
+          await _scannerController.stop();
+          if (!mounted) return;
+          final bool confirmed = await _confirmGetOff(result.stopName);
+          if (!mounted) return;
+          if (!confirmed) {
+            setState(() {
+              _isProcessingScan = false;
+              _scanToGetOff = false;
+            });
+            return;
           }
-          setState(() {
-            _boardingResult = result;
-            _isProcessingScan = false;
-          });
+          result = await _boardingService.verifyAndBoard(
+            rawVal,
+            confirmAlight: true,
+          );
+          if (!mounted) return;
         }
+
+        if (result.isSuccess) {
+          await _scannerController.stop();
+        }
+        setState(() {
+          _boardingResult = result;
+          _isProcessingScan = false;
+          if (result.isSuccess) _scanToGetOff = false;
+        });
+        if (result.isSuccess) await _refreshRideStatus();
         break;
       }
     }
@@ -162,6 +226,7 @@ class _StudentScreenState extends State<StudentScreen> {
     setState(() {
       _boardingResult = null;
       _isProcessingScan = false;
+      _scanToGetOff = false;
     });
     try {
       await _scannerController.start();
@@ -170,6 +235,7 @@ class _StudentScreenState extends State<StudentScreen> {
 
   @override
   void dispose() {
+    _rideStatusTimer?.cancel();
     _busLocationSub?.cancel();
     EmergencyBuzzerService.instance.stopBuzzer();
     _boardingService.dispose();
@@ -787,7 +853,7 @@ class _StudentScreenState extends State<StudentScreen> {
                           const SizedBox(height: 6),
                           Text(
                             _canTriggerPassengerSos
-                                ? 'Bus active & boarded (${_busLocation.sosReporterCount}/${_busLocation.boardedCount} SOS votes). >50% alerts Driver buzzer & Admin.'
+                                ? 'On board ${_currentRide?.busId ?? ''} (${_busLocation.sosReporterCount}/${_busLocation.onBoardCount} SOS votes). >50% alerts Driver buzzer & Admin.'
                                 : 'Enabled after scanning Bus QR on an active trip (>50% passenger votes alert Driver & Admin).',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
@@ -834,9 +900,34 @@ class _StudentScreenState extends State<StudentScreen> {
     if (_boardingResult != null && _boardingResult!.isSuccess) {
       return _buildVerifiedPassCard(_boardingResult!);
     }
+    if (_currentRide != null && !_scanToGetOff) {
+      return _buildOnBoardCard(_currentRide!);
+    }
 
     return Column(
       children: [
+        if (_scanToGetOff)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Scan the bus QR as you get off',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _scanToGetOff = false),
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
+          ),
         Container(
           height: 240,
           width: double.infinity,
@@ -936,54 +1027,143 @@ class _StudentScreenState extends State<StudentScreen> {
     );
   }
 
-  Widget _buildVerifiedPassCard(BoardingResult result) {
+  String _clock(DateTime? dt) {
+    if (dt == null) return 'Now';
+    final DateTime l = dt.toLocal();
+    final int h = l.hour % 12 == 0 ? 12 : l.hour % 12;
+    return '$h:${l.minute.toString().padLeft(2, '0')} ${l.hour >= 12 ? 'PM' : 'AM'}';
+  }
+
+  Widget _buildOnBoardCard(RideInfo ride) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFFECFDF5),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFA7F3D0)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.directions_bus_rounded, color: Color(0xFF059669)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'ON BOARD ${ride.busId}${ride.isGuest ? ' (guest)' : ''}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF065F46),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          _buildPassRow('Got on', _clock(ride.boardedAt)),
+          const SizedBox(height: 6),
+          _buildPassRow('Boarding stop', ride.boardStopName ?? 'Off-route location'),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 44,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F172A),
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+              label: const Text(
+                'Scan QR to get off',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              onPressed: () async {
+                setState(() {
+                  _scanToGetOff = true;
+                  _boardingResult = null;
+                });
+                try {
+                  await _scannerController.start();
+                } catch (_) {}
+              },
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Getting off before your stop? Scan the bus QR at the door.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: Color(0xFF047857)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerifiedPassCard(BoardingResult result) {
+    final bool gotOff = result.action == 'alighted';
+    final Color accent = gotOff ? const Color(0xFF2563EB) : const Color(0xFF10B981);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: gotOff ? const Color(0xFFEFF6FF) : const Color(0xFFECFDF5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: gotOff ? const Color(0xFFBFDBFE) : const Color(0xFFA7F3D0),
+        ),
+      ),
+      child: Column(
         children: [
           Container(
             width: 48,
             height: 48,
-            decoration: const BoxDecoration(
-              color: Color(0xFF10B981),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check_rounded,
+            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+            child: Icon(
+              gotOff ? Icons.logout_rounded : Icons.check_rounded,
               color: Colors.white,
-              size: 30,
+              size: 28,
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'BOARDING VERIFIED',
+          Text(
+            gotOff ? 'DROP-OFF RECORDED' : 'BOARDING VERIFIED',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF065F46),
+              color: gotOff ? const Color(0xFF1E40AF) : const Color(0xFF065F46),
               letterSpacing: 0.8,
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
-            'Attendance logged via server verification',
-            style: TextStyle(fontSize: 11, color: Color(0xFF047857)),
+          Text(
+            result.message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              color: gotOff ? const Color(0xFF1D4ED8) : const Color(0xFF047857),
+            ),
           ),
+          if (result.overCapacity) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'This bus is over its seat capacity.',
+              style: TextStyle(fontSize: 11, color: Color(0xFFB45309)),
+            ),
+          ],
           const Divider(height: 20),
           _buildPassRow('Passenger', '$_studentName ($_studentId)'),
           const SizedBox(height: 6),
-          _buildPassRow('Bus Assigned', result.busId ?? _assignedBusId),
+          _buildPassRow(
+            'Bus',
+            '${result.busId ?? _assignedBusId}${result.isGuest ? ' (guest)' : ''}',
+          ),
           const SizedBox(height: 6),
-          _buildPassRow('Trip ID', result.tripId ?? 'Active'),
+          _buildPassRow(gotOff ? 'Drop-off stop' : 'Boarding stop',
+              result.stopName ?? 'Off-route location'),
           const SizedBox(height: 6),
           _buildPassRow(
-            'Scanned At',
-            result.boardedAt?.toLocal().toString().substring(11, 19) ?? 'Now',
+            gotOff ? 'Got off at' : 'Got on at',
+            _clock(gotOff ? result.alightedAt : result.boardedAt),
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -991,15 +1171,16 @@ class _StudentScreenState extends State<StudentScreen> {
             height: 42,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFF10B981)),
-                foregroundColor: const Color(0xFF065F46),
+                side: BorderSide(color: accent),
+                foregroundColor:
+                    gotOff ? const Color(0xFF1E40AF) : const Color(0xFF065F46),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
               onPressed: _resetScanner,
               child: const Text(
-                'Scan Another Pass',
+                'Done',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ),

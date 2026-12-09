@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import type { Schema } from '../../amplify/data/resource';
+import { onBoardOf } from '../utils/routeUtils';
 import { Square, Navigation, Clock, User, MapPin, ArrowUpRight } from 'lucide-react';
 
 type TripType = Schema['Trip']['type'];
@@ -172,8 +173,8 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
                     <Navigation size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
                     <span className="font-mono text-xs text-[#a3a9b8]">
                       {(location.lat ?? 0).toFixed(4)}, {(location.lng ?? 0).toFixed(4)} •{' '}
-                      {(location.speed ?? 0).toFixed(0)} km/h • {location.boardedCount ?? 0}{' '}
-                      boarded
+                      {(location.speed ?? 0).toFixed(0)} km/h • {onBoardOf(location)} on
+                      board
                     </span>
                   </div>
                 )}

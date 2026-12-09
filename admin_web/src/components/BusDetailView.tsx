@@ -8,6 +8,7 @@ import {
   fallbackStraightPolyline,
   isBusOverrideActive,
   isUserFeeValid,
+  onBoardOf,
 } from '../utils/routeUtils';
 import {
   ArrowLeft,
@@ -78,7 +79,7 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
   const polyline = rawPoly.length >= 2 ? rawPoly : fallbackStraightPolyline(stops);
 
   const capacity = bus.capacity ?? 45;
-  const boardedCount = location?.boardedCount ?? 0;
+  const boardedCount = onBoardOf(location);
   const overrideActive = isBusOverrideActive(bus.allowUnpaidUntil);
 
   const boardedIdsInActiveTrip = new Set(

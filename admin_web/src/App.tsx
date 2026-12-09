@@ -29,6 +29,8 @@ import {
   parseSosReporters,
   fallbackStraightPolyline,
   toLocalDateKey,
+  onBoardOf,
+  formatAlightMethod,
 } from './utils/routeUtils';
 import {
   hashPin,
@@ -473,6 +475,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       scannedAt: new Date().toISOString(),
       unpaidOverride: passenger.feePaid === false,
       markedByAdmin: true,
+      isGuest: Boolean(passenger.assignedBusId) && passenger.assignedBusId !== busId,
+      assignedBusId: passenger.assignedBusId ?? null,
     });
     if (errors?.length) throw new Error(errors[0].message);
     if (loc) {
@@ -685,7 +689,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       return { label: '0 / 45 seats', sub: 'No Bus Registered' };
     }
     const loc = busLocations.find((l) => l.busId === targetBus.busId);
-    const boarded = loc?.boardedCount ?? 0;
+    const boarded = onBoardOf(loc);
     const cap = targetBus.capacity ?? 45;
     return {
       label: `${boarded} / ${cap}`,
@@ -740,9 +744,16 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       'Bus ID',
       'Passenger ID',
       'Passenger Name',
-      'Scanned At',
-      'Latitude',
-      'Longitude',
+      'Guest',
+      'Boarded At',
+      'Board Stop',
+      'Board Latitude',
+      'Board Longitude',
+      'Got Off At',
+      'Drop Stop',
+      'Drop Latitude',
+      'Drop Longitude',
+      'Drop Recorded By',
     ];
     const rows = attendanceLogs.map((log) => [
       sanitizeCsvCell(log.id),
@@ -750,9 +761,16 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       sanitizeCsvCell(log.busId),
       sanitizeCsvCell(log.studentId),
       sanitizeCsvCell(log.studentName || ''),
+      sanitizeCsvCell(log.isGuest ? 'Yes' : 'No'),
       sanitizeCsvCell(log.scannedAt || ''),
+      sanitizeCsvCell(log.boardStopName || ''),
       sanitizeCsvCell(log.scanLat ?? ''),
       sanitizeCsvCell(log.scanLng ?? ''),
+      sanitizeCsvCell(log.alightedAt || ''),
+      sanitizeCsvCell(log.alightStopName || ''),
+      sanitizeCsvCell(log.alightLat ?? ''),
+      sanitizeCsvCell(log.alightLng ?? ''),
+      sanitizeCsvCell(formatAlightMethod(log.alightMethod)),
     ]);
 
     const csvText = [headers.map(sanitizeCsvCell).join(','), ...rows.map((r) => r.join(','))].join(
@@ -1109,7 +1127,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
                                 Speed: <strong>{(bus.speed ?? 0).toFixed(1)} km/h</strong>
                               </div>
                               <div>
-                                Boarded: <strong>{bus.boardedCount ?? 0}</strong>
+                                On board: <strong>{onBoardOf(bus)}</strong>
                               </div>
                               <div>
                                 Trip: <code className="font-mono">{bus.tripId || 'Active'}</code>

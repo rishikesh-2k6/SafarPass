@@ -120,6 +120,17 @@ const schema = a
         scannedAt: a.datetime(),
         unpaidOverride: a.boolean().default(false),
         markedByAdmin: a.boolean().default(false),
+        // One record per ride: boarding (scan*) and getting off (alight*)
+        boardStopName: a.string(),
+        alightedAt: a.datetime(),
+        alightLat: a.float(),
+        alightLng: a.float(),
+        alightStopName: a.string(),
+        // scan | trip_end | missed_scan | transfer | driver | admin | breakdown
+        alightMethod: a.string(),
+        // Rode a bus other than their assigned one
+        isGuest: a.boolean().default(false),
+        assignedBusId: a.string(),
       })
       // Only one new index per deploy: adding several at once made CloudFormation roll back
       .secondaryIndexes((index) => [index('studentId'), index('tripId')])
@@ -185,6 +196,17 @@ const schema = a
         scanLng: a.float(),
         // Deprecated and ignored; kept so already-installed apps still pass validation
         bypassGpsCheck: a.boolean(),
+        // Second call after the passenger confirms "Get off here?"
+        confirmAlight: a.boolean(),
+      })
+      .returns(a.json())
+      .authorization((allow) => [allow.publicApiKey()])
+      .handler(a.handler.function(transitGateway)),
+
+    passengerRideStatus: a
+      .query()
+      .arguments({
+        sessionToken: a.string().required(),
       })
       .returns(a.json())
       .authorization((allow) => [allow.publicApiKey()])

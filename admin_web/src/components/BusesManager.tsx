@@ -6,6 +6,7 @@ import {
   parseStopsJson,
   parsePolylineJson,
   isBusOverrideActive,
+  onBoardOf,
 } from '../utils/routeUtils';
 import { RouteStopEditor } from './RouteStopEditor';
 import {
@@ -345,7 +346,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
                   <div className="stat-box">
                     <span className="stat-label">Occupancy</span>
                     <span className="stat-val font-mono">
-                      {liveLoc?.boardedCount ?? 0} / {bus.capacity ?? 45}
+                      {onBoardOf(liveLoc)} / {bus.capacity ?? 45}
                     </span>
                   </div>
                   <div className="stat-box">

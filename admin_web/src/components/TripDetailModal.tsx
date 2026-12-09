@@ -12,7 +12,12 @@ import {
 import L from 'leaflet';
 import { X, Clock, Route, User, Users, Timer, MapPin } from 'lucide-react';
 import type { Schema } from '../../amplify/data/resource';
-import { parsePolylineJson, parseStopsJson, parseStopJson } from '../utils/routeUtils';
+import {
+  parsePolylineJson,
+  parseStopsJson,
+  parseStopJson,
+  formatAlightMethod,
+} from '../utils/routeUtils';
 
 type TripType = Schema['Trip']['type'];
 type BusType = Schema['Bus']['type'];
@@ -113,6 +118,10 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
   const scanPoints = boarded.filter(
     ({ log }) => typeof log.scanLat === 'number' && typeof log.scanLng === 'number',
   );
+  const dropPoints = boarded.filter(
+    ({ log }) => typeof log.alightLat === 'number' && typeof log.alightLng === 'number',
+  );
+  const onBoardNow = logs.filter((l) => !l.alightedAt).length;
 
   const allPoints: Array<[number, number]> = [
     ...path,
@@ -130,11 +139,13 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
     { icon: Timer, label: 'Duration', value: formatDuration(trip.startedAt, trip.endedAt) },
     { icon: Route, label: 'Distance', value: `${(trip.distanceKm ?? 0).toFixed(2)} km` },
     { icon: User, label: 'Driver', value: trip.driverId },
-    {
-      icon: Users,
-      label: 'Boarded',
-      value: `${logs.length}${bus?.capacity ? ` / ${bus.capacity}` : ''}`,
-    },
+    isLive
+      ? {
+          icon: Users,
+          label: 'On board now',
+          value: `${onBoardNow}${bus?.capacity ? ` / ${bus.capacity}` : ''}`,
+        }
+      : { icon: Users, label: 'Rides', value: String(logs.length) },
   ];
 
   return (
@@ -260,7 +271,24 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                   pathOptions={{ color: '#0b0d14', fillColor: '#3b82f6', fillOpacity: 1, weight: 1.5 }}
                 >
                   <Tooltip>
-                    {log.studentName || log.studentId} boarded {formatTime(log.scannedAt)}
+                    {log.studentName || log.studentId} got on {formatTime(log.scannedAt)}
+                    {log.boardStopName ? ` at ${log.boardStopName}` : ''}
+                  </Tooltip>
+                </CircleMarker>
+              ))}
+              {dropPoints.map(({ log }) => (
+                <CircleMarker
+                  key={`${log.id}-off`}
+                  center={[log.alightLat as number, log.alightLng as number]}
+                  radius={5}
+                  pathOptions={{ color: '#0b0d14', fillColor: '#f97316', fillOpacity: 1, weight: 1.5 }}
+                >
+                  <Tooltip>
+                    {log.studentName || log.studentId} got off {formatTime(log.alightedAt)}
+                    {log.alightStopName ? ` at ${log.alightStopName}` : ''}
+                    {log.alightMethod && log.alightMethod !== 'scan'
+                      ? ` (${formatAlightMethod(log.alightMethod)})`
+                      : ''}
                   </Tooltip>
                 </CircleMarker>
               ))}
@@ -285,7 +313,10 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
               <span className="w-4 border-t-2 border-dashed border-[#7a8296]" /> Planned route
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6]" /> Boarding scan
+              <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6]" /> Got on
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#f97316]" /> Got off
             </span>
           </div>
 
@@ -293,7 +324,7 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <Users size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
               <span className="text-sm font-medium text-[#eef0f5]">
-                Boarded passengers ({boarded.length})
+                Passengers ({boarded.length} {boarded.length === 1 ? 'ride' : 'rides'})
               </span>
             </div>
             {boarded.length > 0 ? (
@@ -303,9 +334,9 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                     <tr>
                       <th>Passenger</th>
                       <th>Login ID</th>
-                      <th>Boarded at</th>
-                      <th>Boarding stop</th>
-                      <th>Method</th>
+                      <th>Got on</th>
+                      <th>Got off</th>
+                      <th>Notes</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -313,23 +344,40 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                       <tr key={log.id}>
                         <td className="font-medium">{log.studentName || 'Passenger'}</td>
                         <td className="text-[#a3a9b8] font-mono text-xs">{log.studentId}</td>
-                        <td className="text-[#a3a9b8] font-mono text-xs tabular-nums">
-                          {formatTime(log.scannedAt)}
+                        <td className="text-[#a3a9b8] text-xs">
+                          <span className="font-mono tabular-nums">{formatTime(log.scannedAt)}</span>
+                          {(log.boardStopName || pickup) && (
+                            <span className="flex items-center gap-1 text-[#7a8296]">
+                              <MapPin size={12} strokeWidth={1.5} />
+                              {log.boardStopName ?? `${pickup?.name} (usual stop)`}
+                            </span>
+                          )}
                         </td>
                         <td className="text-[#a3a9b8] text-xs">
-                          {pickup ? (
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin size={12} strokeWidth={1.5} />
-                              {pickup.name}
-                            </span>
+                          {log.alightedAt ? (
+                            <>
+                              <span className="font-mono tabular-nums">{formatTime(log.alightedAt)}</span>
+                              <span
+                                className={`block ${log.alightMethod === 'missed_scan' ? 'text-[#e5a93b]' : 'text-[#7a8296]'}`}
+                              >
+                                {[log.alightStopName, formatAlightMethod(log.alightMethod)]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
+                            </>
                           ) : (
-                            '—'
+                            <span className="text-[#4cc38a]">On board</span>
                           )}
                         </td>
                         <td className="text-xs">
                           <span className="text-[#a3a9b8]">
                             {log.markedByAdmin ? 'Marked by admin' : 'QR scan'}
                           </span>
+                          {log.isGuest && (
+                            <span className="ml-2 px-1.5 py-0.5 rounded bg-[rgba(59,130,246,0.14)] text-[#7aa7f7]">
+                              Guest{log.assignedBusId ? ` (usual ${log.assignedBusId})` : ''}
+                            </span>
+                          )}
                           {log.unpaidOverride && (
                             <span className="ml-2 px-1.5 py-0.5 rounded bg-[rgba(229,169,59,0.14)] text-[#e5a93b]">
                               Grace

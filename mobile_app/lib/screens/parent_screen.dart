@@ -93,6 +93,11 @@ class _ParentScreenState extends State<ParentScreen> {
     final String? formattedTime =
         status.boardedAt != null ? _formatTime(status.boardedAt!.toLocal()) : null;
 
+    // Track the bus the ward is on now, which may not be their assigned bus
+    if (status.currentBusId != null) {
+      _boardingService.trackBus(status.currentBusId!);
+    }
+
     setState(() {
       _isBoarded = boarded;
       _boardedTimestamp = formattedTime;
@@ -532,7 +537,9 @@ class _ParentScreenState extends State<ParentScreen> {
             ),
             child: Text(
               leg.wardBoarded
-                  ? 'Ward Boarded${leg.boardedAt != null ? ' • ${_formatShortTime(leg.boardedAt!)}' : ''}'
+                  ? 'Got on${leg.boardedAt != null ? ' ${_formatShortTime(leg.boardedAt!)}' : ''}'
+                      '${leg.boardStopName != null ? ' at ${leg.boardStopName}' : ''}'
+                      '${leg.isGuest && leg.rideBusId != null ? ' • on ${leg.rideBusId}' : ''}'
                   : 'Ward Not Boarded',
               style: TextStyle(
                 fontSize: 10,
@@ -543,6 +550,21 @@ class _ParentScreenState extends State<ParentScreen> {
               ),
             ),
           ),
+          if (leg.alightedAt != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Got off ${_formatShortTime(leg.alightedAt!)}'
+              '${leg.alightStopName != null ? ' at ${leg.alightStopName}' : ''}'
+              '${leg.alightMethod != null && leg.alightMethod != 'scan' ? ' • ${describeAlightMethod(leg.alightMethod)}' : ''}',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: leg.alightMethod == 'missed_scan'
+                    ? const Color(0xFFB45309)
+                    : const Color(0xFF475569),
+              ),
+            ),
+          ],
         ],
       ),
     );

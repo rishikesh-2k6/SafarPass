@@ -32,6 +32,10 @@ const DEFAULT_CAMPUS_LNG = 80.5064;
 const MIN_PATH_STEP_METERS = 15;
 const MAX_PATH_STEP_METERS = 5000;
 const MAX_PATH_POINTS = 3000;
+// A scan within this radius of a route stop is labelled with that stop's name
+const STOP_MATCH_METERS = 150;
+// Blocks an accidental second scan from ending a ride that just started
+const MIN_RIDE_SECONDS = 120;
 
 type DataClient = ReturnType<typeof generateClient<Schema>>;
 type ModelName = 'Trip' | 'BusLocation' | 'AttendanceLog' | 'UserProfile' | 'Bus';
@@ -469,6 +473,24 @@ function appendPathPoint(path: PathPoint[], lat: number, lng: number): PathPoint
   return next;
 }
 
+/** Name of the nearest route stop within STOP_MATCH_METERS, or null when off-route. */
+function nearestStopName(stopsJson: string | null | undefined, lat: number, lng: number) {
+  let best: { name: string; meters: number } | null = null;
+  try {
+    const stops = JSON.parse(stopsJson ?? '[]') as Array<{ name?: string; lat?: number; lng?: number }>;
+    for (const s of Array.isArray(stops) ? stops : []) {
+      if (typeof s.lat !== 'number' || typeof s.lng !== 'number') continue;
+      const meters = haversineMeters(lat, lng, s.lat, s.lng);
+      if (meters <= STOP_MATCH_METERS && (!best || meters < best.meters)) {
+        best = { name: String(s.name ?? '').trim() || 'Stop', meters };
+      }
+    }
+  } catch {
+    // malformed stops: treat as off-route
+  }
+  return best?.name ?? null;
+}
+
 function isValidCoordinate(lat: unknown, lng: unknown): boolean {
   return (
     typeof lat === 'number' &&
@@ -842,6 +864,7 @@ async function handleDriverTripAction(
       tripStatus: trip.status,
       destination: updatedLoc?.destination ?? trip.destination ?? null,
       boardedCount: updatedLoc?.boardedCount ?? 0,
+      onBoardCount: updatedLoc?.onBoardCount ?? 0,
       buzzerAlertId: updatedLoc?.buzzerAlertId ?? null,
       buzzerTarget: updatedLoc?.buzzerTarget ?? null,
       buzzerMessage: updatedLoc?.buzzerMessage ?? null,
@@ -912,8 +935,25 @@ async function handleDriverTripAction(
     });
     const { data: existingLoc } = await client.models.BusLocation.get({ busId });
     if (existingLoc && existingLoc.tripId === tripId) {
-      // Recount from the ride records, which are the source of truth for the counters
+      // Anyone still on board is dropped where the trip ended. On trips home everyone
+      // should scan off, so a missing scan is flagged for follow-up.
       const rides = await listLogsForTrip(client, tripId);
+      const { data: endBus } = await client.models.Bus.get({ busId });
+      const method = trip.tripDirection === 'to_home' ? 'missed_scan' : 'trip_end';
+      await Promise.all(
+        rides
+          .filter((r) => !r.alightedAt)
+          .map((r) =>
+            closeRide(client, r.id, {
+              at: endedAt,
+              lat: existingLoc.lat,
+              lng: existingLoc.lng,
+              stopName: nearestStopName(endBus?.stopsJson, existingLoc.lat, existingLoc.lng),
+              method,
+            }),
+          ),
+      );
+      // Recount from the ride records, which are the source of truth for the counters
       await client.models.BusLocation.update({
         busId,
         speed: 0,
@@ -957,25 +997,10 @@ async function handleVerifyStudentBoarding(
   }
 
   const [qrBusId, qrTripId, qrTimestampStr, qrSignature] = parts;
-  if (student.assignedBusId && student.assignedBusId !== qrBusId) {
-    return {
-      success: false,
-      message: `Boarding Denied: Pass is assigned to ${student.assignedBusId}, scanned ${qrBusId}.`,
-    };
-  }
 
   const { data: bus } = await client.models.Bus.get({ busId: qrBusId });
   if (!bus) {
     return { success: false, message: 'Bus not registered in fleet.' };
-  }
-
-  const feeCheck = isFeeCurrentlyValid(student, bus);
-  if (!feeCheck.canBoard) {
-    return {
-      success: false,
-      message:
-        'Boarding Denied: Transit fee pending or expired. Clear dues or request Admin grace approval.',
-    };
   }
 
   const rawData = `${qrBusId}|${qrTripId}|${qrTimestampStr}`;
@@ -997,29 +1022,27 @@ async function handleVerifyStudentBoarding(
   if (ageSeconds > MAX_QR_AGE_SECONDS || ageSeconds < -5) {
     return {
       success: false,
-      message: `Anti-Proxy Check Failed: QR Code expired (${ageSeconds}s old > ${MAX_QR_AGE_SECONDS}s limit).`,
+      message: `QR code expired (${ageSeconds}s old). Scan the bus QR again.`,
     };
   }
 
   const { data: trip } = await client.models.Trip.get({ id: qrTripId });
-  if (!trip || trip.busId !== qrBusId || (trip.status !== 'active' && trip.status !== 'sos')) {
+  if (!trip || trip.busId !== qrBusId || !isOpenTrip(trip)) {
     return { success: false, message: 'Trip is not active or has already ended.' };
   }
 
-  // Proximity is always enforced; the legacy bypassGpsCheck argument is ignored.
+  // Proximity is always enforced, for getting on and off; the legacy bypassGpsCheck is ignored
   const { data: busLoc } = await client.models.BusLocation.get({ busId: qrBusId });
-
   const scanLat: number | null = isValidCoordinate(args.scanLat, args.scanLng)
     ? (args.scanLat as number)
     : null;
   const scanLng: number | null = isValidCoordinate(args.scanLat, args.scanLng)
     ? (args.scanLng as number)
     : null;
-
   if (scanLat === null || scanLng === null) {
     return {
       success: false,
-      message: 'Location Error: Valid student GPS coordinates are required to board.',
+      message: 'Location Error: Valid student GPS coordinates are required to scan.',
     };
   }
   if (!busLoc) {
@@ -1033,47 +1056,218 @@ async function handleVerifyStudentBoarding(
     };
   }
 
-  const duplicateMessage = `Duplicate Boarding: Already boarded for Trip ${qrTripId}.`;
-  const tripLogs = await listLogsForTrip(client, qrTripId);
-  if (tripLogs.some((log) => log.studentId === student.loginId)) {
-    return { success: false, message: duplicateMessage };
-  }
+  const nowIso = new Date().toISOString();
+  const stopHere = nearestStopName(bus.stopsJson, scanLat, scanLng);
+  const myRides = await listLogsForStudent(client, student.loginId);
+  const openRides = myRides.filter((r) => !r.alightedAt);
+  const rideHere = openRides.find((r) => r.tripId === qrTripId);
 
-  const boardedAt = new Date().toISOString();
-  const { data: createdAttendance, errors: attErrors } =
-    await client.models.AttendanceLog.create({
-      id: rideId(qrTripId, student.loginId),
+  // Already on this bus: this scan gets them off
+  if (rideHere) {
+    const rideSeconds = (Date.now() - Date.parse(rideHere.scannedAt ?? nowIso)) / 1000;
+    if (rideSeconds < MIN_RIDE_SECONDS) {
+      return {
+        success: false,
+        action: 'too_soon',
+        message: 'You boarded less than 2 minutes ago. Scan again when you get off.',
+      };
+    }
+    if (args.confirmAlight !== true) {
+      return {
+        success: false,
+        action: 'confirm_alight',
+        needsConfirmation: true,
+        stopName: stopHere,
+        busId: qrBusId,
+        message: stopHere ? `Get off here? Near ${stopHere}.` : 'Get off here?',
+      };
+    }
+    const closed = await closeRide(client, rideHere.id, {
+      at: nowIso,
+      lat: scanLat,
+      lng: scanLng,
+      stopName: stopHere,
+      method: 'scan',
+    });
+    if (closed) {
+      await adjustBusCounts(client, qrBusId, qrTripId, { onBoard: -1 });
+    }
+    return {
+      success: true,
+      action: 'alighted',
+      message: stopHere ? `Got off at ${stopHere}.` : 'Got off. Drop-off recorded.',
       tripId: qrTripId,
       busId: qrBusId,
       studentId: student.loginId,
       studentName: student.fullName,
-      scanLat,
-      scanLng,
-      scannedAt: boardedAt,
-      unpaidOverride: !feeCheck.isPermanentValid && feeCheck.isBusOverrideActive,
-      markedByAdmin: false,
-    });
-  if (isConflictError(attErrors)) {
-    // A simultaneous scan for the same ride already created it
-    return { success: false, message: duplicateMessage };
-  }
-  if (attErrors?.length || !createdAttendance) {
-    return {
-      success: false,
-      message: `Failed to record boarding attendance: ${attErrors?.[0]?.message ?? 'Database error.'}`,
+      boardedAt: rideHere.scannedAt ?? null,
+      boardStopName: rideHere.boardStopName ?? null,
+      alightedAt: nowIso,
+      stopName: stopHere,
     };
   }
 
-  await adjustBusCounts(client, qrBusId, qrTripId, { onBoard: 1, boarded: 1 });
+  // Boarding: fee rules apply only when getting on
+  const feeCheck = isFeeCurrentlyValid(student, bus);
+  if (!feeCheck.canBoard) {
+    return {
+      success: false,
+      message:
+        'Boarding Denied: Transit fee pending or expired. Clear dues or request Admin grace approval.',
+    };
+  }
 
-  return {
-    success: true,
-    message: 'Boarding Verified! Attendance logged securely.',
+  // Still marked on another bus: close that ride here (a transfer), or as ended if its trip is over
+  for (const other of openRides) {
+    const { data: otherTrip } = await client.models.Trip.get({ id: other.tripId });
+    if (isOpenTrip(otherTrip)) {
+      const { data: otherBus } = await client.models.Bus.get({ busId: other.busId });
+      if (
+        await closeRide(client, other.id, {
+          at: nowIso,
+          lat: scanLat,
+          lng: scanLng,
+          stopName: nearestStopName(otherBus?.stopsJson, scanLat, scanLng),
+          method: 'transfer',
+        })
+      ) {
+        await adjustBusCounts(client, other.busId, other.tripId, { onBoard: -1 });
+      }
+    } else {
+      await closeRide(client, other.id, {
+        at: otherTrip?.endedAt ?? nowIso,
+        lat: null,
+        lng: null,
+        stopName: null,
+        method: 'trip_end',
+      });
+    }
+  }
+
+  const isGuest = Boolean(student.assignedBusId) && student.assignedBusId !== qrBusId;
+  const seq = myRides.filter((r) => r.tripId === qrTripId).length + 1;
+  const { data: createdRide, errors: rideErrors } = await client.models.AttendanceLog.create({
+    id: rideId(qrTripId, student.loginId, seq),
     tripId: qrTripId,
     busId: qrBusId,
     studentId: student.loginId,
     studentName: student.fullName,
-    boardedAt,
+    scanLat,
+    scanLng,
+    scannedAt: nowIso,
+    boardStopName: stopHere,
+    unpaidOverride: !feeCheck.isPermanentValid && feeCheck.isBusOverrideActive,
+    markedByAdmin: false,
+    isGuest,
+    assignedBusId: student.assignedBusId ?? null,
+  });
+  if (isConflictError(rideErrors)) {
+    // A simultaneous scan for the same ride already created it
+    return { success: false, message: `Duplicate Boarding: Already boarded for Trip ${qrTripId}.` };
+  }
+  if (rideErrors?.length || !createdRide) {
+    return {
+      success: false,
+      message: `Failed to record boarding: ${rideErrors?.[0]?.message ?? 'Database error.'}`,
+    };
+  }
+
+  const loc = await adjustBusCounts(client, qrBusId, qrTripId, { onBoard: 1, boarded: 1 });
+  const onBoard = loc?.onBoardCount ?? (busLoc.onBoardCount ?? 0) + 1;
+  const capacity = bus.capacity ?? 45;
+
+  return {
+    success: true,
+    action: 'boarded',
+    message: isGuest
+      ? `Boarded ${qrBusId} as a guest (your bus is ${student.assignedBusId}).`
+      : 'Boarding Verified! Attendance logged securely.',
+    tripId: qrTripId,
+    busId: qrBusId,
+    studentId: student.loginId,
+    studentName: student.fullName,
+    boardedAt: nowIso,
+    stopName: stopHere,
+    isGuest,
+    onBoardCount: onBoard,
+    capacity,
+    overCapacity: onBoard > capacity,
+  };
+}
+
+type RideClose = {
+  at: string;
+  lat: number | null;
+  lng: number | null;
+  stopName: string | null;
+  method: string;
+};
+
+/** Ends a ride once; returns false if it was already closed by another request. */
+async function closeRide(client: DataClient, rideRecordId: string, close: RideClose) {
+  const res = await updateIf<{ id: string }>(
+    client,
+    'AttendanceLog',
+    {
+      id: rideRecordId,
+      alightedAt: close.at,
+      alightLat: close.lat,
+      alightLng: close.lng,
+      alightStopName: close.stopName,
+      alightMethod: close.method,
+    },
+    { alightedAt: { attributeExists: false } },
+  );
+  if (!res.ok && !res.conflict) console.error('closeRide failed:', res.message);
+  return res.ok;
+}
+
+type RideRecord = Schema['AttendanceLog']['type'];
+
+function rideSummary(r: RideRecord, trip?: { tripDirection?: string | null; status?: string | null } | null) {
+  return {
+    rideId: r.id,
+    tripId: r.tripId,
+    busId: r.busId,
+    tripDirection: trip?.tripDirection ?? null,
+    tripStatus: trip?.status ?? null,
+    boardedAt: r.scannedAt ?? null,
+    boardStopName: r.boardStopName ?? null,
+    alightedAt: r.alightedAt ?? null,
+    alightStopName: r.alightStopName ?? null,
+    alightMethod: r.alightMethod ?? null,
+    isGuest: Boolean(r.isGuest),
+    markedByAdmin: Boolean(r.markedByAdmin),
+  };
+}
+
+/** Today's rides for a passenger on any bus, newest first, with their trips. */
+async function ridesToday(client: DataClient, studentLoginId: string) {
+  const todayKey = toIstDateKey();
+  const rides = (await listLogsForStudent(client, studentLoginId))
+    .filter((r) => r.scannedAt && toIstDateKey(r.scannedAt) === todayKey)
+    .sort((a, b) => (b.scannedAt ?? '').localeCompare(a.scannedAt ?? ''));
+  const trips = new Map<string, Schema['Trip']['type'] | null>();
+  await Promise.all(
+    [...new Set(rides.map((r) => r.tripId))].map(async (id) => {
+      trips.set(id, (await client.models.Trip.get({ id })).data);
+    }),
+  );
+  return rides.map((r) => ({ ride: r, trip: trips.get(r.tripId) ?? null }));
+}
+
+async function handlePassengerRideStatus(client: DataClient, args: Record<string, unknown>) {
+  const signingKey = await getSigningKey(client);
+  const session = verifySessionToken(args.sessionToken as string | undefined, signingKey);
+  if (!session || session.role !== 'student') {
+    return { success: false, message: 'Unauthorized passenger session.' };
+  }
+  const today = await ridesToday(client, session.loginId);
+  const current = today.find(({ ride, trip }) => !ride.alightedAt && isOpenTrip(trip));
+  return {
+    success: true,
+    currentRide: current ? rideSummary(current.ride, current.trip) : null,
+    todayRides: today.map(({ ride, trip }) => rideSummary(ride, trip)),
   };
 }
 
@@ -1128,10 +1322,27 @@ async function handleGetParentWardStatus(
     })
     .sort((a, b) => (a.startedAt ?? '').localeCompare(b.startedAt ?? ''));
 
+  // Rides on any bus today, so a ward who took another bus still shows as boarded
+  const wardRidesToday = await ridesToday(client, ward.loginId);
+  const currentRide = wardRidesToday.find(({ ride, trip }) => !ride.alightedAt && isOpenTrip(trip));
+
   const buildLegSummary = (
     trip: (typeof todayTrips)[number] | undefined,
     direction: 'to_campus' | 'to_home',
   ) => {
+    const legRide = wardRidesToday.find(
+      ({ trip: rideTrip }) => (rideTrip?.tripDirection ?? 'to_campus') === direction,
+    )?.ride;
+    const rideFields = {
+      wardBoarded: Boolean(legRide),
+      boardedAt: legRide?.scannedAt ?? null,
+      boardStopName: legRide?.boardStopName ?? null,
+      alightedAt: legRide?.alightedAt ?? null,
+      alightStopName: legRide?.alightStopName ?? null,
+      alightMethod: legRide?.alightMethod ?? null,
+      rideBusId: legRide?.busId ?? null,
+      isGuest: Boolean(legRide?.isGuest),
+    };
     if (!trip) {
       return {
         tripId: null,
@@ -1140,11 +1351,9 @@ async function handleGetParentWardStatus(
         destination: null,
         startedAt: null,
         endedAt: null,
-        wardBoarded: false,
-        boardedAt: null,
+        ...rideFields,
       };
     }
-    const legLog = sortedLogs.find((l) => l.tripId === trip.id);
     return {
       tripId: trip.id,
       direction,
@@ -1152,8 +1361,7 @@ async function handleGetParentWardStatus(
       destination: trip.destination ?? null,
       startedAt: trip.startedAt ?? null,
       endedAt: trip.endedAt ?? null,
-      wardBoarded: Boolean(legLog),
-      boardedAt: legLog?.scannedAt ?? null,
+      ...rideFields,
     };
   };
 
@@ -1181,6 +1389,9 @@ async function handleGetParentWardStatus(
     activeTripStatus: activeTrip?.status ?? 'idle',
     activeTripDirection: activeTrip?.tripDirection ?? null,
     activeDriverId: activeTrip?.driverId ?? null,
+    // Bus the ward is on right now (may differ from the assigned bus), for live tracking
+    currentBusId: currentRide?.ride.busId ?? assignedBusId,
+    currentRide: currentRide ? rideSummary(currentRide.ride, currentRide.trip) : null,
     campusTrip: buildLegSummary(campusTripRecord, 'to_campus'),
     homeTrip: buildLegSummary(homeTripRecord, 'to_home'),
   };
@@ -1197,23 +1408,18 @@ async function handlePassengerSosAction(
   }
 
   const category = normalizeSosCategory(args.category);
-  const busId = session.busId;
-  const activeTrip = await getActiveTrip(client, busId);
-  const requestedTripId = String(args.tripId ?? '').trim();
-  if (!activeTrip || (requestedTripId && requestedTripId !== activeTrip.id)) {
+  // SOS goes to the bus the passenger is riding now, which may not be their assigned bus
+  const current = (await ridesToday(client, session.loginId)).find(
+    ({ ride, trip }) => !ride.alightedAt && isOpenTrip(trip),
+  );
+  if (!current?.trip) {
     return {
       success: false,
-      message: 'Passenger SOS is only available during an active bus trip.',
+      message: 'Scan the bus QR when you board to enable SOS for that trip.',
     };
   }
-
-  const tripLogs = await listLogsForTrip(client, activeTrip.id);
-  if (!tripLogs.some((l) => l.studentId === session.loginId)) {
-    return {
-      success: false,
-      message: 'Scan Bus QR upon boarding first to confirm you are on this bus.',
-    };
-  }
+  const activeTrip = current.trip;
+  const busId = activeTrip.busId;
 
   const { data: profile } = await client.models.UserProfile.get({ userId: session.sub });
   type Reporter = {
@@ -1380,6 +1586,8 @@ export const handler = async (event: AppSyncEvent) => {
       return JSON.stringify(await handleDriverTripAction(client, args));
     case 'verifyStudentBoarding':
       return JSON.stringify(await handleVerifyStudentBoarding(client, args));
+    case 'passengerRideStatus':
+      return JSON.stringify(await handlePassengerRideStatus(client, args));
     case 'getParentWardStatus':
       return JSON.stringify(await handleGetParentWardStatus(client, args));
     case 'passengerSosAction':
