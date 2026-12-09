@@ -7,7 +7,7 @@ export const retentionCleanup = defineFunction({
   resourceGroupName: 'data',
   runtime: 22,
   timeoutSeconds: 300,
-  schedule: { cron: '0 3 * * *', timezone: 'Asia/Kolkata' },
+  schedule: { cron: '0 3 * * ?', timezone: 'Asia/Kolkata' },
   environment: {
     // About one semester
     RETENTION_DAYS: '183',
