@@ -42,7 +42,7 @@ interface BusDetailViewProps {
 
 const busPinIcon = new L.DivIcon({
   className: 'custom-bus-marker',
-  html: `<div style="background:#10b981;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #0b0d14;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#06281e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4C2.9 6 1.9 6.8 1.6 7.8l-1.4 5c-.1.4-.2.8-.2 1.2 0 .4.1.8.2 1.2.3 1.1.8 2.8.8 2.8h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></div>`,
+  html: `<div style="background:#f2b705;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;border:2px solid #1b2330;box-shadow:0 2px 0 #1b2330;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1b2330" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4C2.9 6 1.9 6.8 1.6 7.8l-1.4 5c-.1.4-.2.8-.2 1.2 0 .4.1.8.2 1.2.3 1.1.8 2.8.8 2.8h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></div>`,
   iconSize: [32, 32],
   iconAnchor: [16, 16],
 });
@@ -50,7 +50,7 @@ const busPinIcon = new L.DivIcon({
 function stopMarkerIcon(order: number) {
   return new L.DivIcon({
     className: 'stop-pin-marker',
-    html: `<div style="background:#1a1e28;color:#eef0f5;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;border:1.5px solid #eef0f5;">${order}</div>`,
+    html: `<div style="background:#edeff2;color:#1b2330;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;border:1.5px solid #1b2330;">${order}</div>`,
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   });
@@ -117,13 +117,13 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
             <BusIcon size={18} strokeWidth={1.5} />
           </div>
           <div>
-            <h2 className="text-lg font-medium text-[#eef0f5]">
+            <h2 className="text-lg font-medium text-[var(--text-primary)]">
               <span className="font-mono">{bus.busId}</span> — {bus.routeName}
             </h2>
-            <p className="text-xs text-[#7a8296]">
-              Destination: <span className="text-[#a3a9b8]">{bus.destination || 'Not set'}</span> •{' '}
+            <p className="text-xs text-[var(--text-muted)]">
+              Destination: <span className="text-[var(--text-secondary)]">{bus.destination || 'Not set'}</span> •{' '}
               Driver:{' '}
-              <span className="text-[#a3a9b8]">
+              <span className="text-[var(--text-secondary)]">
                 {busDrivers[0]?.fullName || activeTrip?.driverId || 'Unassigned'}
               </span>
             </p>
@@ -131,7 +131,7 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="px-3 h-8 rounded-lg bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] flex items-center text-xs font-mono tabular-nums text-[#eef0f5]">
+          <div className="px-3 h-8 rounded-lg bg-[var(--bg-raised)] border border-[rgba(27,35,48,0.08)] flex items-center text-xs font-mono tabular-nums text-[var(--text-primary)]">
             {boardedCount} / {capacity} seats
           </div>
           <span
@@ -149,18 +149,18 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
       </div>
 
       {/* Bus-Wise Temporary Unpaid Boarding Override Control */}
-      <div className="p-4 rounded-xl bg-[#11141c] border border-[rgba(238,240,245,0.08)] flex items-center justify-between flex-wrap gap-3">
+      <div className="p-4 rounded-xl bg-[var(--bg-card)] border border-[rgba(27,35,48,0.08)] flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           {overrideActive ? (
-            <ShieldCheck size={18} strokeWidth={1.5} className="text-[#e5a93b] shrink-0" />
+            <ShieldCheck size={18} strokeWidth={1.5} className="text-[var(--warning)] shrink-0" />
           ) : (
-            <ShieldOff size={18} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
+            <ShieldOff size={18} strokeWidth={1.5} className="text-[var(--text-muted)] shrink-0" />
           )}
           <div>
-            <div className="text-sm font-medium text-[#eef0f5]">
+            <div className="text-sm font-medium text-[var(--text-primary)]">
               Allow unpaid boarding ({bus.busId})
             </div>
-            <div className="text-xs text-[#7a8296]">
+            <div className="text-xs text-[var(--text-muted)]">
               {overrideActive
                 ? `Temporary grace active until ${new Date(bus.allowUnpaidUntil!).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
                 : 'Strict fee verification active; unpaid passes cannot scan QR to board'}
@@ -199,18 +199,18 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
         <div className="dashboard-panel">
           <div className="panel-header">
             <div className="panel-title-group">
-              <MapPin size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
+              <MapPin size={16} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
               <h3 className="panel-title">Single-bus route and live map</h3>
             </div>
           </div>
-          <div className="rounded-lg overflow-hidden border border-[rgba(238,240,245,0.08)] h-80">
+          <div className="rounded-lg overflow-hidden border border-[rgba(27,35,48,0.08)] h-80">
             <MapContainer center={mapCenter} zoom={14} scrollWheelZoom={true} className="h-full w-full">
               <TileLayer
                 attribution="&copy; OpenStreetMap"
                 url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
               {polyline.length >= 2 && (
-                <Polyline positions={polyline} pathOptions={{ color: '#10b981', weight: 4 }} />
+                <Polyline positions={polyline} pathOptions={{ color: '#2350c2', weight: 4 }} />
               )}
               {stops.map((stop, idx) => (
                 <Marker
@@ -237,7 +237,7 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
         <div className="dashboard-panel">
           <div className="panel-header">
             <div className="panel-title-group">
-              <Route size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
+              <Route size={16} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
               <h3 className="panel-title">
                 Route stops ({stops.length}){' '}
                 {location?.tripDirection === 'to_home' ? '— Reversed for return' : ''}
@@ -249,22 +249,22 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
               {stops.map((s, i) => (
                 <div
                   key={`${s.order}-${i}`}
-                  className="p-3 rounded-lg bg-[#161a24] border border-[rgba(238,240,245,0.06)] flex items-center justify-between text-xs"
+                  className="p-3 rounded-lg bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.06)] flex items-center justify-between text-xs"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="w-6 h-6 rounded-md bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] text-[#eef0f5] font-mono font-medium flex items-center justify-center">
+                    <span className="w-6 h-6 rounded-md bg-[var(--bg-raised)] border border-[rgba(27,35,48,0.08)] text-[var(--text-primary)] font-mono font-medium flex items-center justify-center">
                       {i + 1}
                     </span>
-                    <span className="font-medium text-[#eef0f5]">{s.name}</span>
+                    <span className="font-medium text-[var(--text-primary)]">{s.name}</span>
                   </div>
-                  <span className="font-mono text-xs text-[#7a8296]">
+                  <span className="font-mono text-xs text-[var(--text-muted)]">
                     {s.lat.toFixed(4)}, {s.lng.toFixed(4)}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-xs text-[#7a8296] py-8 text-center">
+            <div className="text-xs text-[var(--text-muted)] py-8 text-center">
               No route stops configured; edit this bus to drop stops on the map
             </div>
           )}
@@ -274,12 +274,12 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
       <div className="dashboard-panel">
         <div className="panel-header">
           <div className="panel-title-group">
-            <Users size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
+            <Users size={16} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
             <h3 className="panel-title">
               Assigned passengers ({busPassengers.length})
             </h3>
           </div>
-          <span className="text-xs text-[#7a8296]">
+          <span className="text-xs text-[var(--text-muted)]">
             Manual boarding unlocks when a trip is active
           </span>
         </div>
@@ -304,29 +304,29 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                   return (
                     <tr key={p.userId}>
                       <td className="font-medium">{p.fullName}</td>
-                      <td className="font-mono text-xs text-[#a3a9b8]">{p.loginId}</td>
-                      <td className="font-mono text-xs text-[#7a8296]">{p.phone || '—'}</td>
+                      <td className="font-mono text-xs text-[var(--text-secondary)]">{p.loginId}</td>
+                      <td className="font-mono text-xs text-[var(--text-muted)]">{p.phone || '—'}</td>
                       <td>
                         <span
                           className={`text-xs font-medium px-2 py-0.5 rounded-md ${
                             feeOk
-                              ? 'bg-[rgba(76,195,138,0.12)] text-[#4cc38a]'
+                              ? 'bg-[rgba(29,122,69,0.12)] text-[var(--positive)]'
                               : overrideActive
-                              ? 'bg-[rgba(229,169,59,0.12)] text-[#e5a93b]'
-                              : 'bg-[rgba(229,72,77,0.12)] text-[#e5484d]'
+                              ? 'bg-[rgba(214,140,0,0.12)] text-[var(--warning)]'
+                              : 'bg-[rgba(196,43,59,0.12)] text-[var(--negative)]'
                           }`}
                         >
                           {feeOk ? 'Paid' : overrideActive ? 'Grace approved' : 'Pending or expired'}
                         </span>
                       </td>
-                      <td className="text-xs font-mono text-[#7a8296]">
+                      <td className="text-xs font-mono text-[var(--text-muted)]">
                         {p.feeValidUntil ? p.feeValidUntil.slice(0, 10) : 'No expiry'}
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         {!activeTrip ? (
-                          <span className="text-xs text-[#7a8296]">No active trip</span>
+                          <span className="text-xs text-[var(--text-muted)]">No active trip</span>
                         ) : alreadyBoarded ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4cc38a]">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--positive)]">
                             <CheckCircle size={14} strokeWidth={1.5} /> Boarded
                           </span>
                         ) : (
@@ -335,7 +335,7 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                             onClick={() => onManualBoardPassenger(bus.busId, activeTrip.id, p)}
                             className="btn-secondary h-8 px-2.5 text-xs"
                           >
-                            <UserCheck size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                            <UserCheck size={14} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
                             <span>Mark boarded</span>
                           </button>
                         )}
@@ -345,7 +345,7 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-xs text-[#7a8296]">
+                  <td colSpan={6} className="text-center py-8 text-xs text-[var(--text-muted)]">
                     No passengers assigned to {bus.busId}
                   </td>
                 </tr>
@@ -358,7 +358,7 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
       <div className="dashboard-panel">
         <div className="panel-header">
           <div className="panel-title-group">
-            <Clock size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
+            <Clock size={16} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
             <h3 className="panel-title">Historical trips and distance ({busTrips.length})</h3>
           </div>
         </div>
@@ -384,14 +384,14 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                       <td className="font-medium">
                         {t.tripDirection === 'to_home' ? 'To home' : 'To campus'}
                       </td>
-                      <td className="text-xs font-mono text-[#a3a9b8]">{t.driverId}</td>
-                      <td className="text-xs font-mono text-[#a3a9b8]">
+                      <td className="text-xs font-mono text-[var(--text-secondary)]">{t.driverId}</td>
+                      <td className="text-xs font-mono text-[var(--text-secondary)]">
                         {t.startedAt ? new Date(t.startedAt).toLocaleString() : '—'}
                       </td>
-                      <td className="text-xs font-mono text-[#a3a9b8]">
+                      <td className="text-xs font-mono text-[var(--text-secondary)]">
                         {t.endedAt ? new Date(t.endedAt).toLocaleString() : 'Active'}
                       </td>
-                      <td className="font-mono text-xs text-[#4cc38a]">
+                      <td className="font-mono text-xs text-[var(--positive)]">
                         {(t.distanceKm ?? 0).toFixed(2)} km
                       </td>
                       <td className="font-mono text-xs">{count}</td>
@@ -403,7 +403,7 @@ export const BusDetailView: FC<BusDetailViewProps> = ({
                 })
               ) : (
                 <tr>
-                  <td colSpan={7} className="text-center py-8 text-xs text-[#7a8296]">
+                  <td colSpan={7} className="text-center py-8 text-xs text-[var(--text-muted)]">
                     No trips recorded for {bus.busId}
                   </td>
                 </tr>

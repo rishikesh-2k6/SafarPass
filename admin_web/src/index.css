@@ -1,21 +1,50 @@
 @import "tailwindcss";
 
+/*
+ * VahanSync "depot board" tokens.
+ * Tarmac-grey work area, ink route board for navigation, school-bus yellow
+ * reserved for buses and the one primary action, route blue for lines and links.
+ */
 @layer base {
   :root {
-    --bg-page: #0b0d14;
-    --bg-card: #11141c;
-    --bg-raised: #1a1e28;
-    --border-hairline: rgba(238, 240, 245, 0.08);
-    --border-strong: rgba(238, 240, 245, 0.14);
-    --text-primary: #eef0f5;
-    --text-secondary: #a3a9b8;
-    --text-muted: #7a8296;
-    --accent: #10b981;
-    --accent-hover: #34d399;
-    --positive: #4cc38a;
-    --negative: #e5484d;
-    --warning: #e5a93b;
+    --ink: #1b2330;
+    --ink-raised: #252f3f;
+    --ink-line: rgba(244, 245, 242, 0.12);
+
+    --bg-page: #e6e9ec;
+    --bg-card: #ffffff;
+    --bg-subtle: #f5f6f8;
+    --bg-sunken: #f0f2f4;
+    --bg-raised: #edeff2;
+    --bg-raised-hover: #e2e6ea;
+
+    --border-hairline: rgba(27, 35, 48, 0.1);
+    --border-strong: rgba(27, 35, 48, 0.2);
+
+    --text-primary: #1b2330;
+    --text-secondary: #4a5464;
+    --text-muted: #6b7482;
+
+    --signal: #f2b705;
+    --signal-hover: #ffc72c;
+    --on-signal: #1b2330;
+    --route: #2350c2;
+    --alight: #e0641b;
+
+    --positive: #1d7a45;
+    --negative: #c42b3b;
+    --warning: #a45f00;
+
+    /* Legacy aliases kept so older inline styles keep resolving */
+    --accent: var(--route);
+    --accent-hover: #1a3f9c;
+
+    --radius-control: 6px;
+    --radius-panel: 10px;
+    --radius-plate: 4px;
     --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+    --font-ui: 'Overpass', 'Segoe UI', system-ui, sans-serif;
+    --font-code: 'Overpass Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   }
 
   * {
@@ -24,8 +53,7 @@
 
   body {
     margin: 0;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-      sans-serif;
+    font-family: var(--font-ui);
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -33,13 +61,13 @@
     background-color: var(--bg-page);
     color: var(--text-primary);
     min-height: 100vh;
+    font-feature-settings: 'tnum' 1;
   }
 
   code,
   pre,
   .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
-      Consolas, monospace;
+    font-family: var(--font-code);
   }
 
   #root {
@@ -50,14 +78,29 @@
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
+  textarea:focus-visible,
   a:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--route);
     outline-offset: 2px;
   }
 
   button:disabled {
     opacity: 0.48;
     cursor: not-allowed;
+  }
+
+  ::selection {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -67,4 +110,8 @@
 .leaflet-container img.leaflet-marker-shadow {
   max-width: none !important;
   max-height: none !important;
+}
+
+.leaflet-container {
+  font-family: var(--font-ui);
 }

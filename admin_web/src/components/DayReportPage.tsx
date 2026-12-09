@@ -181,17 +181,17 @@ export const DayReportPage: FC<DayReportPageProps> = ({
         ].map((k) => (
           <div key={k.label} className="kpi-card">
             <span className="kpi-label">{k.label}</span>
-            <div className={`kpi-value ${k.warn ? 'text-[#e5a93b]' : 'text-[#eef0f5]'}`}>{k.value}</div>
+            <div className={`kpi-value ${k.warn ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]'}`}>{k.value}</div>
             <div className="kpi-sub">{k.sub}</div>
           </div>
         ))}
       </section>
 
       {followUp.length > 0 && (
-        <section className="dashboard-panel" style={{ borderColor: 'rgba(229, 169, 59, 0.35)' }}>
+        <section className="dashboard-panel" style={{ borderColor: 'rgba(214,140,0,0.35)' }}>
           <div className="panel-header">
             <div className="panel-title-group">
-              <AlertTriangle size={16} strokeWidth={1.5} className="text-[#e5a93b]" />
+              <AlertTriangle size={16} strokeWidth={1.5} className="text-[var(--warning)]" />
               <h2 className="panel-title">Needs follow-up: did not scan off ({followUp.length})</h2>
             </div>
           </div>
@@ -201,10 +201,10 @@ export const DayReportPage: FC<DayReportPageProps> = ({
                 key={r.id}
                 type="button"
                 onClick={studentLink(r.studentId, date)}
-                className="text-left px-3 py-2 rounded-lg bg-[#161a24] border border-[rgba(238,240,245,0.08)] hover:border-[rgba(229,169,59,0.5)] text-xs"
+                className="text-left px-3 py-2 rounded-lg bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.08)] hover:border-[rgba(214,140,0,0.5)] text-xs"
               >
-                <span className="font-medium text-[#eef0f5]">{r.studentName}</span>
-                <span className="block text-[#7a8296]">
+                <span className="font-medium text-[var(--text-primary)]">{r.studentName}</span>
+                <span className="block text-[var(--text-muted)]">
                   {r.busId} · dropped at trip end {r.alightStopName ? `(${r.alightStopName})` : ''}{' '}
                   {formatClock(r.alightedAt)}
                 </span>
@@ -216,7 +216,7 @@ export const DayReportPage: FC<DayReportPageProps> = ({
 
       {busIds.length === 0 ? (
         <section className="dashboard-panel">
-          <div className="py-10 text-center text-sm text-[#7a8296]">
+          <div className="py-10 text-center text-sm text-[var(--text-muted)]">
             No trips on {formatLongDate(date)}
             {busFilter === 'all' ? '' : ` for ${busFilter}`}.
           </div>
@@ -227,7 +227,7 @@ export const DayReportPage: FC<DayReportPageProps> = ({
             <div className="panel-header">
               <h2 className="panel-title">
                 <span className="font-mono">{busId}</span>
-                <span className="text-[#7a8296] text-[13px] ml-2">
+                <span className="text-[var(--text-muted)] text-[13px] ml-2">
                   {buses.find((b) => b.busId === busId)?.routeName ?? ''}
                 </span>
               </h2>
@@ -238,11 +238,11 @@ export const DayReportPage: FC<DayReportPageProps> = ({
                 .map((t) => {
                   const tripRides = ridesByTrip.get(t.id) ?? [];
                   return (
-                    <div key={t.id} className="rounded-xl bg-[#0e1118] border border-[rgba(238,240,245,0.08)] p-4 space-y-3">
+                    <div key={t.id} className="rounded-xl bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.08)] p-4 space-y-3">
                       <div className="flex items-center justify-between flex-wrap gap-2">
-                        <div className="text-sm text-[#eef0f5] font-medium">
+                        <div className="text-sm text-[var(--text-primary)] font-medium">
                           Trip {tripNumber(t)} · {t.tripDirection === 'to_home' ? 'To home' : 'To campus'}
-                          <span className="ml-3 font-mono text-xs text-[#a3a9b8] tabular-nums">
+                          <span className="ml-3 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                             {formatClock(t.startedAt)} – {t.endedAt ? formatClock(t.endedAt) : 'In progress'} ·{' '}
                             {(t.distanceKm ?? 0).toFixed(2)} km · Driver {t.driverId}
                           </span>
@@ -272,12 +272,12 @@ export const DayReportPage: FC<DayReportPageProps> = ({
                                     <button
                                       type="button"
                                       onClick={studentLink(r.studentId, date)}
-                                      className="font-medium text-[#eef0f5] hover:underline"
+                                      className="font-medium text-[var(--text-primary)] hover:underline"
                                       title="Open ride history"
                                     >
                                       {r.studentName}
                                     </button>
-                                    <span className="ml-2 font-mono text-xs text-[#7a8296]">{r.studentId}</span>
+                                    <span className="ml-2 font-mono text-xs text-[var(--text-muted)]">{r.studentId}</span>
                                     <RideBadges ride={r} />
                                   </td>
                                   <GotOnCell ride={r} />
@@ -288,7 +288,7 @@ export const DayReportPage: FC<DayReportPageProps> = ({
                           </table>
                         </div>
                       ) : (
-                        <div className="text-xs text-[#7a8296]">No passengers rode this trip.</div>
+                        <div className="text-xs text-[var(--text-muted)]">No passengers rode this trip.</div>
                       )}
                     </div>
                   );

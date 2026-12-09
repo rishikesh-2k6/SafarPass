@@ -10,6 +10,7 @@ import '../utils/route_helpers.dart';
 import '../utils/route_progress.dart';
 import '../widgets/live_bus_widgets.dart';
 import '../widgets/change_pin_dialog.dart';
+import '../theme/app_theme.dart';
 
 class ParentScreen extends StatefulWidget {
   final UserSession session;
@@ -107,7 +108,7 @@ class _ParentScreenState extends State<ParentScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF065F46),
+          backgroundColor: AppColors.goInk,
           duration: const Duration(seconds: 6),
           content: Text(
             p.etaMinutes != null
@@ -210,11 +211,11 @@ class _ParentScreenState extends State<ParentScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.page,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        backgroundColor: AppColors.ink,
+        foregroundColor: Colors.white,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -224,7 +225,7 @@ class _ParentScreenState extends State<ParentScreen>
             ),
             Text(
               'Welcome, ${widget.session.fullName}',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11, color: AppColors.faint),
             ),
           ],
         ),
@@ -233,7 +234,7 @@ class _ParentScreenState extends State<ParentScreen>
             tooltip: 'Change PIN',
             icon: const Icon(
               Icons.lock_reset_rounded,
-              color: Color(0xFF64748B),
+              color: AppColors.faint,
               size: 21,
             ),
             onPressed: () => showChangePinDialog(
@@ -245,7 +246,7 @@ class _ParentScreenState extends State<ParentScreen>
             tooltip: 'Refresh status',
             icon: const Icon(
               Icons.refresh_rounded,
-              color: Color(0xFF64748B),
+              color: AppColors.faint,
               size: 20,
             ),
             onPressed: () {
@@ -257,7 +258,7 @@ class _ParentScreenState extends State<ParentScreen>
             tooltip: 'Logout',
             icon: const Icon(
               Icons.logout_rounded,
-              color: Color(0xFF64748B),
+              color: AppColors.faint,
               size: 20,
             ),
             onPressed: () => Navigator.pop(context),
@@ -275,14 +276,14 @@ class _ParentScreenState extends State<ParentScreen>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
+                    color: AppColors.stopWash,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFEF4444)),
+                    border: Border.all(color: AppColors.stop),
                   ),
                   child: const Row(
                     children: [
                       Icon(Icons.warning_amber_rounded,
-                          color: Color(0xFFDC2626), size: 20),
+                          color: AppColors.stop, size: 20),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -290,7 +291,7 @@ class _ParentScreenState extends State<ParentScreen>
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF991B1B),
+                            color: AppColors.stopInk,
                           ),
                         ),
                       ),
@@ -330,11 +331,11 @@ class _ParentScreenState extends State<ParentScreen>
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isBoarded ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
+          color: isBoarded ? AppColors.goLine : AppColors.signalLine,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: AppColors.ink.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -348,8 +349,8 @@ class _ParentScreenState extends State<ParentScreen>
             height: 44,
             decoration: BoxDecoration(
               color: isBoarded
-                  ? const Color(0xFF10B981)
-                  : const Color(0xFFF59E0B),
+                  ? AppColors.go
+                  : AppColors.amber,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
@@ -375,8 +376,8 @@ class _ParentScreenState extends State<ParentScreen>
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: isBoarded
-                              ? const Color(0xFF065F46)
-                              : const Color(0xFFB45309),
+                              ? AppColors.goInk
+                              : AppColors.amberInk,
                         ),
                       ),
                     ),
@@ -385,7 +386,7 @@ class _ParentScreenState extends State<ParentScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.sunken,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -393,7 +394,7 @@ class _ParentScreenState extends State<ParentScreen>
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.ink,
                         ),
                       ),
                     ),
@@ -407,7 +408,7 @@ class _ParentScreenState extends State<ParentScreen>
                   style: const TextStyle(
                     fontSize: 12,
                     height: 1.35,
-                    color: Color(0xFF475569),
+                    color: AppColors.secondary,
                   ),
                 ),
                 if (activeDest.isNotEmpty) ...[
@@ -418,7 +419,7 @@ class _ParentScreenState extends State<ParentScreen>
                       const Padding(
                         padding: EdgeInsets.only(top: 1),
                         child: Icon(Icons.location_on_rounded,
-                            size: 14, color: Color(0xFF059669)),
+                            size: 14, color: AppColors.goDeep),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -427,7 +428,7 @@ class _ParentScreenState extends State<ParentScreen>
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF059669),
+                            color: AppColors.goDeep,
                           ),
                         ),
                       ),
@@ -448,10 +449,10 @@ class _ParentScreenState extends State<ParentScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.hairline),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.ink.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -462,14 +463,14 @@ class _ParentScreenState extends State<ParentScreen>
         children: [
           const Row(
             children: [
-              Icon(Icons.route_rounded, size: 16, color: Color(0xFF059669)),
+              Icon(Icons.route_rounded, size: 16, color: AppColors.goDeep),
               SizedBox(width: 6),
               Text(
                 'TODAY\'S TRIP STATUS',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF475569),
+                  color: AppColors.secondary,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -508,14 +509,14 @@ class _ParentScreenState extends State<ParentScreen>
     final bool isCompleted = leg.status == 'completed';
     final bool isActive = leg.status == 'active' || leg.status == 'sos';
     final Color statusBg = isCompleted
-        ? const Color(0xFFECFDF5)
-        : (isActive ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC));
+        ? AppColors.goWash
+        : (isActive ? AppColors.routeWash : AppColors.page);
     final Color statusBorder = isCompleted
-        ? const Color(0xFFA7F3D0)
-        : (isActive ? const Color(0xFFBFDBFE) : const Color(0xFFE2E8F0));
+        ? AppColors.goLine
+        : (isActive ? AppColors.routeLine : AppColors.hairline);
     final Color statusColor = isCompleted
-        ? const Color(0xFF065F46)
-        : (isActive ? const Color(0xFF1D4ED8) : const Color(0xFF64748B));
+        ? AppColors.goInk
+        : (isActive ? AppColors.route : AppColors.muted);
 
     String legStateText;
     if (isCompleted) {
@@ -547,7 +548,7 @@ class _ParentScreenState extends State<ParentScreen>
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: AppColors.ink,
             ),
           ),
           const SizedBox(height: 4),
@@ -581,13 +582,13 @@ class _ParentScreenState extends State<ParentScreen>
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
               color: leg.wardBoarded
-                  ? const Color(0xFF10B981).withValues(alpha: 0.15)
+                  ? AppColors.go.withValues(alpha: 0.15)
                   : Colors.white,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: leg.wardBoarded
-                    ? const Color(0xFF10B981).withValues(alpha: 0.4)
-                    : const Color(0xFFCBD5E1),
+                    ? AppColors.go.withValues(alpha: 0.4)
+                    : AppColors.line,
               ),
             ),
             child: Text(
@@ -600,8 +601,8 @@ class _ParentScreenState extends State<ParentScreen>
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
                 color: leg.wardBoarded
-                    ? const Color(0xFF065F46)
-                    : const Color(0xFF64748B),
+                    ? AppColors.goInk
+                    : AppColors.muted,
               ),
             ),
           ),
@@ -615,8 +616,8 @@ class _ParentScreenState extends State<ParentScreen>
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: leg.alightMethod == 'missed_scan'
-                    ? const Color(0xFFB45309)
-                    : const Color(0xFF475569),
+                    ? AppColors.amberInk
+                    : AppColors.secondary,
               ),
             ),
           ],
@@ -678,10 +679,10 @@ class _ParentScreenState extends State<ParentScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.hairline),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: AppColors.ink.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -724,14 +725,14 @@ class _ParentScreenState extends State<ParentScreen>
                       Polyline(
                         points: routePolyline,
                         strokeWidth: 4.0,
-                        color: const Color(0xFF10B981)
+                        color: AppColors.go
                             .withValues(alpha: progress != null ? 0.35 : 0.8),
                       ),
                       if (progress != null && progress.ahead.length >= 2)
                         Polyline(
                           points: progress.ahead,
                           strokeWidth: 6.0,
-                          color: const Color(0xFF059669),
+                          color: AppColors.goDeep,
                         ),
                     ],
                   ),
@@ -747,7 +748,7 @@ class _ParentScreenState extends State<ParentScreen>
                         height: 24,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB),
+                            color: AppColors.route,
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: Colors.white,
@@ -799,7 +800,7 @@ class _ParentScreenState extends State<ParentScreen>
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.95),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.hairline),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.08),
@@ -816,7 +817,7 @@ class _ParentScreenState extends State<ParentScreen>
                             ? Icons.map_rounded
                             : Icons.satellite_alt_rounded,
                         size: 14,
-                        color: const Color(0xFF0F172A),
+                        color: AppColors.ink,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -824,7 +825,7 @@ class _ParentScreenState extends State<ParentScreen>
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.ink,
                         ),
                       ),
                     ],
@@ -839,9 +840,9 @@ class _ParentScreenState extends State<ParentScreen>
                 heroTag: 'parent_recenter',
                 tooltip: 'Locate Bus',
                 backgroundColor:
-                    _followBus ? const Color(0xFF10B981) : Colors.white,
+                    _followBus ? AppColors.go : Colors.white,
                 foregroundColor:
-                    _followBus ? Colors.white : const Color(0xFF0F172A),
+                    _followBus ? Colors.white : AppColors.ink,
                 elevation: 3,
                 onPressed: _locateBus,
                 child: const Icon(Icons.my_location_rounded, size: 18),
@@ -857,7 +858,7 @@ class _ParentScreenState extends State<ParentScreen>
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.96),
                   border: const Border(
-                    top: BorderSide(color: Color(0xFFE2E8F0)),
+                    top: BorderSide(color: AppColors.hairline),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -881,7 +882,7 @@ class _ParentScreenState extends State<ParentScreen>
                                 height: 8,
                                 decoration: BoxDecoration(
                                   color: _busLocation.hasServerFix
-                                      ? const Color(0xFF10B981)
+                                      ? AppColors.go
                                       : Colors.amber.shade600,
                                   shape: BoxShape.circle,
                                 ),
@@ -894,7 +895,7 @@ class _ParentScreenState extends State<ParentScreen>
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0F172A),
+                                    color: AppColors.ink,
                                   ),
                                 ),
                               ),
@@ -906,7 +907,7 @@ class _ParentScreenState extends State<ParentScreen>
                             style: const TextStyle(
                               fontSize: 10,
                               fontFamily: 'monospace',
-                              color: Color(0xFF64748B),
+                              color: AppColors.muted,
                             ),
                           ),
                         ],
@@ -914,7 +915,7 @@ class _ParentScreenState extends State<ParentScreen>
                     ),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F172A),
+                        backgroundColor: AppColors.ink,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(
@@ -925,7 +926,7 @@ class _ParentScreenState extends State<ParentScreen>
                       ),
                       icon: const Icon(
                         Icons.navigation_rounded,
-                        color: Color(0xFF10B981),
+                        color: AppColors.go,
                         size: 16,
                       ),
                       label: const Text(

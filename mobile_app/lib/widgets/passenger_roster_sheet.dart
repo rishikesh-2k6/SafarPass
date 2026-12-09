@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/driver_telemetry_service.dart';
+import '../theme/app_theme.dart';
 
 /// Driver's passenger list for the active trip, with manual on/off marking
 /// for passengers whose phone is dead, offline, or who forgot to scan.
@@ -125,7 +126,7 @@ class _PassengerRosterSheetState extends State<PassengerRosterSheet> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF64748B),
+              color: AppColors.muted,
               letterSpacing: 0.4,
             ),
           ),
@@ -133,7 +134,7 @@ class _PassengerRosterSheetState extends State<PassengerRosterSheet> {
         if (people.isEmpty)
           const Padding(
             padding: EdgeInsets.only(bottom: 4),
-            child: Text('None', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+            child: Text('None', style: TextStyle(fontSize: 12, color: AppColors.faint)),
           ),
         for (final p in people) _row(p),
       ],
@@ -152,9 +153,9 @@ class _PassengerRosterSheetState extends State<PassengerRosterSheet> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.page,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.hairline),
       ),
       child: Row(
         children: [
@@ -167,7 +168,7 @@ class _PassengerRosterSheetState extends State<PassengerRosterSheet> {
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                 ),
                 if (detail.isNotEmpty)
-                  Text(detail, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  Text(detail, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
               ],
             ),
           ),

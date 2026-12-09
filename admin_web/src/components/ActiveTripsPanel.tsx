@@ -36,7 +36,7 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
     return (
       <div className="active-trips-banner-empty">
         <div className="flex items-center gap-2.5">
-          <span className="w-2 h-2 rounded-full bg-[#7a8296]" />
+          <span className="w-2 h-2 rounded-full bg-[var(--text-muted)]" />
           <span>No active bus trips broadcasting telemetry right now</span>
         </div>
       </div>
@@ -52,7 +52,7 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
             Active trips on road ({activeTrips.length})
           </h2>
         </div>
-        <span className="text-xs text-[#7a8296]">
+        <span className="text-xs text-[var(--text-muted)]">
           Live telemetry from driver consoles
         </span>
       </div>
@@ -75,7 +75,7 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
             >
               <div className="trip-card-header">
                 <div className="trip-bus-tag">
-                  <span className="font-medium text-sm text-[#eef0f5] font-mono">
+                  <span className="font-medium text-sm text-[var(--text-primary)] font-mono">
                     {trip.busId}
                   </span>
                   <span
@@ -86,7 +86,7 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
                     {isSos ? 'SOS active' : 'On road'}
                   </span>
                   {trip.tripDirection && (
-                    <span className="text-xs px-2 py-0.5 rounded-md bg-[#1a1e28] text-[#a3a9b8] border border-[rgba(238,240,245,0.08)]">
+                    <span className="text-xs px-2 py-0.5 rounded-md bg-[var(--bg-raised)] text-[var(--text-secondary)] border border-[rgba(27,35,48,0.08)]">
                       {trip.tripDirection === 'to_home' ? 'To home' : 'To campus'}
                     </span>
                   )}
@@ -99,7 +99,7 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
                     title={`Open details for ${trip.busId}`}
                     onClick={() => onInspectBus(trip.busId)}
                   >
-                    <ArrowUpRight size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                    <ArrowUpRight size={14} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
                     <span>Details</span>
                   </button>
                   <button
@@ -116,7 +116,7 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
                       }
                     }}
                   >
-                    <MapPin size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                    <MapPin size={14} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
                     <span>Set dest</span>
                   </button>
                   <button
@@ -139,25 +139,25 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
                 </div>
               </div>
 
-              <div className="text-sm text-[#a3a9b8]">
+              <div className="text-sm text-[var(--text-secondary)]">
                 {matchingBus?.routeName || 'Campus transit route'}
               </div>
 
               <div className="trip-card-meta">
                 <div className="meta-item">
-                  <MapPin size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
+                  <MapPin size={14} strokeWidth={1.5} className="text-[var(--text-muted)] shrink-0" />
                   <span>
-                    Destination: <span className="text-[#eef0f5]">{currentDestination}</span>
+                    Destination: <span className="text-[var(--text-primary)]">{currentDestination}</span>
                   </span>
                 </div>
                 <div className="meta-item">
-                  <User size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
+                  <User size={14} strokeWidth={1.5} className="text-[var(--text-muted)] shrink-0" />
                   <span>
-                    Driver: <span className="text-[#eef0f5] font-mono">{trip.driverId}</span>
+                    Driver: <span className="text-[var(--text-primary)] font-mono">{trip.driverId}</span>
                   </span>
                 </div>
                 <div className="meta-item">
-                  <Clock size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
+                  <Clock size={14} strokeWidth={1.5} className="text-[var(--text-muted)] shrink-0" />
                   <span>
                     Started{' '}
                     {trip.startedAt
@@ -170,8 +170,8 @@ export const ActiveTripsPanel: FC<ActiveTripsPanelProps> = ({
                 </div>
                 {location && (
                   <div className="meta-item">
-                    <Navigation size={14} strokeWidth={1.5} className="text-[#7a8296] shrink-0" />
-                    <span className="font-mono text-xs text-[#a3a9b8]">
+                    <Navigation size={14} strokeWidth={1.5} className="text-[var(--text-muted)] shrink-0" />
+                    <span className="font-mono text-xs text-[var(--text-secondary)]">
                       {(location.lat ?? 0).toFixed(4)}, {(location.lng ?? 0).toFixed(4)} •{' '}
                       {(location.speed ?? 0).toFixed(0)} km/h • {onBoardOf(location)} on
                       board

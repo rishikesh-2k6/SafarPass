@@ -55,7 +55,7 @@ type UserProfileType = Schema['UserProfile']['type'];
 
 const busMarkerIcon = new L.DivIcon({
   className: 'custom-bus-marker',
-  html: `<div style="background-color: #10b981; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid #0f172a; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.6);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4C2.9 6 1.9 6.8 1.6 7.8l-1.4 5c-.1.4-.2.8-.2 1.2 0 .4.1.8.2 1.2.3 1.1.8 2.8.8 2.8h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></div>`,
+  html: `<div style="background-color: #f2b705; width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 2.5px solid #1b2330; box-shadow: 0 3px 0 #1b2330;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b2330" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4C2.9 6 1.9 6.8 1.6 7.8l-1.4 5c-.1.4-.2.8-.2 1.2 0 .4.1.8.2 1.2.3 1.1.8 2.8.8 2.8h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></div>`,
   iconSize: [38, 38],
   iconAnchor: [19, 19],
   popupAnchor: [0, -22],
@@ -851,7 +851,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     <div className="dispatch-shell">
       {globalToast && (
         <div className="floating-toast">
-          <CheckCircle size={16} strokeWidth={1.5} className="text-[#4cc38a]" />
+          <CheckCircle size={16} strokeWidth={1.5} className="text-[var(--positive)]" />
           <span>{globalToast}</span>
         </div>
       )}
@@ -928,7 +928,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
                     <ShieldAlert
                       size={16}
                       strokeWidth={1.5}
-                      className={activeSosCount > 0 ? 'text-[#e5484d]' : ''}
+                      className={activeSosCount > 0 ? 'text-[var(--negative)]' : ''}
                     />
                   </span>
                   <span>SOS console</span>
@@ -954,7 +954,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
                 : 'Connecting to AppSync'}
             </span>
           </div>
-          <div className="px-2 text-[12px] text-[#7a8296] truncate" title={adminEmail}>
+          <div className="px-2 text-[12px] text-[var(--text-muted)] truncate" title={adminEmail}>
             {adminEmail}
           </div>
 
@@ -985,7 +985,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
         {activeSosTrips.length > 0 && (
           <div className="sos-banner">
             <div className="sos-banner-left">
-              <AlertTriangle size={18} strokeWidth={1.5} className="text-[#e5484d] shrink-0" />
+              <AlertTriangle size={18} strokeWidth={1.5} className="text-[var(--negative)] shrink-0" />
               <div>
                 <span className="sos-headline">Emergency SOS active</span>
                 <div className="sos-subline">
@@ -1041,7 +1041,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
             <section className="kpi-grid">
               <div className="kpi-card">
                 <span className="kpi-label">Active buses</span>
-                <div className="kpi-value text-[#4cc38a]">{totalActiveBuses}</div>
+                <div className="kpi-value text-[var(--positive)]">{totalActiveBuses}</div>
                 <div className="kpi-sub">Active trips on road</div>
               </div>
 
@@ -1055,7 +1055,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
                 <span className="kpi-label">Active SOS alerts</span>
                 <div
                   className={`kpi-value ${
-                    activeSosCount > 0 ? 'text-[#e5484d]' : 'text-[#eef0f5]'
+                    activeSosCount > 0 ? 'text-[var(--negative)]' : 'text-[var(--text-primary)]'
                   }`}
                 >
                   {activeSosCount}
@@ -1088,7 +1088,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
               <section className="dashboard-panel map-panel">
                 <div className="panel-header">
                   <div className="panel-title-group">
-                    <Navigation size={16} strokeWidth={1.5} className="text-[#10b981]" />
+                    <Navigation size={16} strokeWidth={1.5} className="text-[var(--route)]" />
                     <h2 className="panel-title">Live fleet map</h2>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -1147,7 +1147,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
                     {mapRouteOverlay.polyline.length >= 2 && (
                       <Polyline
                         positions={mapRouteOverlay.polyline}
-                        pathOptions={{ color: '#10b981', weight: 4, opacity: 0.78 }}
+                        pathOptions={{ color: '#2350c2', weight: 4, opacity: 0.78 }}
                       />
                     )}
                     {mapRouteOverlay.stops.map((stop, idx) => (
@@ -1157,7 +1157,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
                         icon={
                           new L.DivIcon({
                             className: 'stop-pin-marker',
-                            html: `<div style="background:#11141c;color:#eef0f5;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:10px;border:2px solid #10b981;">${idx + 1}</div>`,
+                            html: `<div style="background:#ffffff;color:#1b2330;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:10px;border:2px solid #f2b705;">${idx + 1}</div>`,
                             iconSize: [20, 20],
                             iconAnchor: [10, 10],
                           })

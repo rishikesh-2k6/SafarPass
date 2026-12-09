@@ -96,7 +96,7 @@ const StopPickers: FC<StopPickersProps> = ({
 }) => {
   if (busStops.length < 2) {
     return (
-      <div className="text-[12px] text-[#7a8296] p-3 rounded-[10px] bg-[#161a24] border border-[rgba(238,240,245,0.08)]">
+      <div className="text-[12px] text-[var(--text-muted)] p-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.08)]">
         {busId} has no route stops yet. Add stops in Fleet &amp; routes to set this
         passenger&apos;s boarding and drop-off stops.
       </div>
@@ -138,7 +138,7 @@ const StopPickers: FC<StopPickersProps> = ({
         {renderSelect('Boarding stop', pickup, onPickupChange, drop)}
         {renderSelect('Drop-off stop', drop, onDropChange, pickup)}
       </div>
-      <span className="text-[12px] text-[#7a8296]">
+      <span className="text-[12px] text-[var(--text-muted)]">
         Stops follow the route to campus; return trips use them in reverse.
       </span>
     </div>
@@ -500,21 +500,21 @@ export const UsersManager: FC<UsersManagerProps> = ({
     <div className="manager-view">
       {toastMessage && (
         <div className="floating-toast">
-          <CheckCircle size={16} strokeWidth={1.5} className="text-[#4cc38a]" />
+          <CheckCircle size={16} strokeWidth={1.5} className="text-[var(--positive)]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {issuedCredential && (
-        <div className="p-3.5 rounded-[12px] bg-[#4cc38a]/10 border border-[#4cc38a]/25 flex items-center justify-between gap-4 flex-wrap">
-          <div className="text-[13px] text-[#eef0f5]">
-            <strong className="font-medium text-[#4cc38a] block mb-0.5">
+        <div className="p-3.5 rounded-[12px] bg-[var(--positive)]/10 border border-[var(--positive)]/25 flex items-center justify-between gap-4 flex-wrap">
+          <div className="text-[13px] text-[var(--text-primary)]">
+            <strong className="font-medium text-[var(--positive)] block mb-0.5">
               One-time credentials for {issuedCredential.fullName} ({issuedCredential.role})
             </strong>
-            Login ID: <code className="bg-[#11141c] font-mono px-1.5 py-0.5 rounded border border-[rgba(238,240,245,0.08)]">{issuedCredential.loginId}</code>{' '}
-            <span className="mx-1 text-[#7a8296]">·</span>
-            PIN: <code className="bg-[#11141c] font-mono px-1.5 py-0.5 rounded border border-[rgba(238,240,245,0.08)]">{issuedCredential.pin}</code>{' '}
-            <span className="text-[12px] text-[#7a8296]">(stored hashed — share now and dismiss)</span>
+            Login ID: <code className="bg-[var(--bg-card)] font-mono px-1.5 py-0.5 rounded border border-[rgba(27,35,48,0.08)]">{issuedCredential.loginId}</code>{' '}
+            <span className="mx-1 text-[var(--text-muted)]">·</span>
+            PIN: <code className="bg-[var(--bg-card)] font-mono px-1.5 py-0.5 rounded border border-[rgba(27,35,48,0.08)]">{issuedCredential.pin}</code>{' '}
+            <span className="text-[12px] text-[var(--text-muted)]">(stored hashed — share now and dismiss)</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -544,10 +544,10 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
       <div className="manager-header-strip">
         <div>
-          <h2 className="text-[18px] font-medium text-[#eef0f5] tracking-[-0.01em]">
+          <h2 className="text-[18px] font-medium text-[var(--text-primary)] tracking-[-0.01em]">
             Passengers &amp; staff directory
           </h2>
-          <p className="text-[13px] text-[#7a8296] mt-0.5 tabular-nums">
+          <p className="text-[13px] text-[var(--text-muted)] mt-0.5 tabular-nums">
             {users.length} registered profiles
           </p>
         </div>
@@ -570,7 +570,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
             onClick={() => setIsFeeImportOpen(true)}
             title="Upload .csv or .xlsx to update fees, extend validity dates, and register new passengers"
           >
-            <FileSpreadsheet size={15} strokeWidth={1.5} className="text-[#a3a9b8]" />
+            <FileSpreadsheet size={15} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
             <span>Import CSV / Excel</span>
           </button>
 
@@ -593,28 +593,28 @@ export const UsersManager: FC<UsersManagerProps> = ({
               className={`segmented-btn ${roleFilter === 'all' ? 'active' : ''}`}
               onClick={() => setRoleFilter('all')}
             >
-              All <span className="font-mono text-[11px] text-[#7a8296] tabular-nums ml-1">{counts.all}</span>
+              All <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums ml-1">{counts.all}</span>
             </button>
             <button
               type="button"
               className={`segmented-btn ${roleFilter === 'student' ? 'active' : ''}`}
               onClick={() => setRoleFilter('student')}
             >
-              Passengers <span className="font-mono text-[11px] text-[#7a8296] tabular-nums ml-1">{counts.student}</span>
+              Passengers <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums ml-1">{counts.student}</span>
             </button>
             <button
               type="button"
               className={`segmented-btn ${roleFilter === 'driver' ? 'active' : ''}`}
               onClick={() => setRoleFilter('driver')}
             >
-              Drivers <span className="font-mono text-[11px] text-[#7a8296] tabular-nums ml-1">{counts.driver}</span>
+              Drivers <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums ml-1">{counts.driver}</span>
             </button>
             <button
               type="button"
               className={`segmented-btn ${roleFilter === 'parent' ? 'active' : ''}`}
               onClick={() => setRoleFilter('parent')}
             >
-              Parents <span className="font-mono text-[11px] text-[#7a8296] tabular-nums ml-1">{counts.parent}</span>
+              Parents <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums ml-1">{counts.parent}</span>
             </button>
           </div>
 
@@ -704,8 +704,8 @@ export const UsersManager: FC<UsersManagerProps> = ({
                           {user.fullName.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div className="font-medium text-[#eef0f5]">{user.fullName}</div>
-                          <div className="text-[12px] text-[#7a8296] tabular-nums">
+                          <div className="font-medium text-[var(--text-primary)]">{user.fullName}</div>
+                          <div className="text-[12px] text-[var(--text-muted)] tabular-nums">
                             {isParent && user.parentOfStudentId
                               ? `Parent of ${user.parentOfStudentId}`
                               : isDriver
@@ -729,7 +729,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => handleUnlockUser(user)}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#e5484d] bg-[#e5484d]/12 border border-[#e5484d]/25 px-2 py-0.5 rounded-[6px] hover:bg-[#e5484d]/20"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--negative)] bg-[var(--negative)]/12 border border-[var(--negative)]/25 px-2 py-0.5 rounded-[6px] hover:bg-[var(--negative)]/20"
                             title="Account temporarily locked — click to unlock"
                           >
                             <Lock size={11} strokeWidth={1.5} />
@@ -741,7 +741,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
                     <td>
                       <div className="flex items-center gap-1.5">
-                        <code className="text-[#eef0f5] font-mono text-[12px] bg-[#161a24] px-2 py-1 rounded-[6px] border border-[rgba(238,240,245,0.08)]">
+                        <code className="text-[var(--text-primary)] font-mono text-[12px] bg-[var(--bg-subtle)] px-2 py-1 rounded-[6px] border border-[rgba(27,35,48,0.08)]">
                           {user.loginId}
                         </code>
                         <button
@@ -751,7 +751,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
                           title="Copy login ID"
                         >
                           {copiedId === user.userId ? (
-                            <Check size={13} strokeWidth={1.5} className="text-[#4cc38a]" />
+                            <Check size={13} strokeWidth={1.5} className="text-[var(--positive)]" />
                           ) : (
                             <Copy size={13} strokeWidth={1.5} />
                           )}
@@ -764,14 +764,14 @@ export const UsersManager: FC<UsersManagerProps> = ({
                         <div className="flex flex-col items-start gap-1">
                           <span className="bus-pill">{user.assignedBusId}</span>
                           {isStudent && (user.pickupStopJson || user.dropStopJson) && (
-                            <span className="text-[12px] text-[#7a8296]">
+                            <span className="text-[12px] text-[var(--text-muted)]">
                               {parseStopJson(user.pickupStopJson)?.name ?? '—'} →{' '}
                               {parseStopJson(user.dropStopJson)?.name ?? '—'}
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="text-[12px] text-[#7a8296]">Unassigned</span>
+                        <span className="text-[12px] text-[var(--text-muted)]">Unassigned</span>
                       )}
                     </td>
 
@@ -799,18 +799,18 @@ export const UsersManager: FC<UsersManagerProps> = ({
                             )}
                           </button>
                           {(user.feeValidUntil || user.feeReceiptId) && (
-                            <span className="text-[11px] text-[#7a8296] font-mono tabular-nums">
+                            <span className="text-[11px] text-[var(--text-muted)] font-mono tabular-nums">
                               {user.feeValidUntil ? `Till ${user.feeValidUntil.slice(0, 10)}` : ''}
                               {user.feeReceiptId ? ` · ${user.feeReceiptId}` : ''}
                             </span>
                           )}
                         </div>
                       ) : isParent ? (
-                        <span className="text-[12px] text-[#a3a9b8]">
+                        <span className="text-[12px] text-[var(--text-secondary)]">
                           Child: {user.parentOfStudentId || 'N/A'}
                         </span>
                       ) : (
-                        <span className="text-[12px] text-[#7a8296]">Regular staff</span>
+                        <span className="text-[12px] text-[var(--text-muted)]">Regular staff</span>
                       )}
                     </td>
 
@@ -858,9 +858,9 @@ export const UsersManager: FC<UsersManagerProps> = ({
         </div>
       ) : (
         <div className="empty-manager-state">
-          <Users size={36} strokeWidth={1.5} className="text-[#7a8296] mb-3" />
-          <h4 className="text-[16px] font-medium text-[#eef0f5]">No users found</h4>
-          <p className="text-[13px] text-[#7a8296] max-w-md text-center mt-1">
+          <Users size={36} strokeWidth={1.5} className="text-[var(--text-muted)] mb-3" />
+          <h4 className="text-[16px] font-medium text-[var(--text-primary)]">No users found</h4>
+          <p className="text-[13px] text-[var(--text-muted)] max-w-md text-center mt-1">
             {searchQuery
               ? `No records match "${searchQuery}".`
               : 'Add a passenger, driver, or parent profile, or import a CSV/Excel file.'}
@@ -979,7 +979,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
                   </label>
                   <button
                     type="button"
-                    className="text-[12px] text-[#10b981] hover:underline flex items-center gap-1"
+                    className="text-[12px] text-[var(--route)] hover:underline flex items-center gap-1"
                     onClick={() => {
                       setFormPin(generateSecurePin());
                       setShowPin(true);
@@ -1001,12 +1001,12 @@ export const UsersManager: FC<UsersManagerProps> = ({
                     }
                     value={formPin}
                     onChange={(e) => setFormPin(e.target.value.replace(/\D/g, ''))}
-                    className="w-full pr-10 font-mono text-center tracking-widest text-[15px] font-medium text-[#10b981] tabular-nums"
+                    className="w-full pr-10 font-mono text-center tracking-widest text-[15px] font-medium text-[var(--route)] tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPin((prev) => !prev)}
-                    className="absolute right-3 text-[#7a8296] hover:text-[#eef0f5] transition-colors"
+                    className="absolute right-3 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                     aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
                     title={showPin ? 'Hide PIN' : 'Show PIN'}
                   >
@@ -1071,7 +1071,7 @@ export const UsersManager: FC<UsersManagerProps> = ({
                       </option>
                     )}
                   </select>
-                  <span className="text-[12px] text-[#7a8296] mt-1">
+                  <span className="text-[12px] text-[var(--text-muted)] mt-1">
                     Enables the parent account to track their ward&apos;s assigned bus.
                   </span>
                 </div>
@@ -1079,12 +1079,12 @@ export const UsersManager: FC<UsersManagerProps> = ({
 
               {formRole === 'student' && (
                 <div className="form-group space-y-2.5">
-                  <div className="flex items-center justify-between p-3 rounded-[10px] bg-[#161a24] border border-[rgba(238,240,245,0.08)]">
+                  <div className="flex items-center justify-between p-3 rounded-[10px] bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.08)]">
                     <div>
-                      <span className="font-medium text-[13px] text-[#eef0f5] block">
+                      <span className="font-medium text-[13px] text-[var(--text-primary)] block">
                         Transit fee clearance
                       </span>
-                      <span className="text-[12px] text-[#7a8296]">
+                      <span className="text-[12px] text-[var(--text-muted)]">
                         {formFeePaid
                           ? 'Valid pass — QR scanning will approve boarding'
                           : 'Unpaid — blocked unless a bus grace override is active'}

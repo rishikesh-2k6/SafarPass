@@ -119,7 +119,7 @@ export const StudentHistoryPage: FC<StudentHistoryPageProps> = ({
           >
             <ChevronLeft size={16} strokeWidth={1.5} />
           </button>
-          <span className="text-sm font-medium text-[#eef0f5] min-w-[130px] text-center">{formatMonth(month)}</span>
+          <span className="text-sm font-medium text-[var(--text-primary)] min-w-[130px] text-center">{formatMonth(month)}</span>
           <button
             type="button"
             className="btn-secondary h-9 w-9 justify-center"
@@ -131,7 +131,7 @@ export const StudentHistoryPage: FC<StudentHistoryPageProps> = ({
         </div>
       </header>
 
-      <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-[#7a8296]">
+      <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-[var(--text-muted)]">
         <span>Exact locations and driven routes older than 6 months are removed automatically.</span>
         <button
           type="button"
@@ -148,14 +148,14 @@ export const StudentHistoryPage: FC<StudentHistoryPageProps> = ({
         {stats.map((k) => (
           <div key={k.label} className="kpi-card">
             <span className="kpi-label">{k.label}</span>
-            <div className={`kpi-value ${k.warn && k.value > 0 ? 'text-[#e5a93b]' : 'text-[#eef0f5]'}`}>{k.value}</div>
+            <div className={`kpi-value ${k.warn && k.value > 0 ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]'}`}>{k.value}</div>
           </div>
         ))}
       </section>
 
       <section className="dashboard-panel">
         {byDay.length === 0 ? (
-          <div className="py-10 text-center text-sm text-[#7a8296]">No rides in {formatMonth(month)}.</div>
+          <div className="py-10 text-center text-sm text-[var(--text-muted)]">No rides in {formatMonth(month)}.</div>
         ) : (
           <div className="table-responsive">
             <table className="ledger-table">
@@ -173,7 +173,7 @@ export const StudentHistoryPage: FC<StudentHistoryPageProps> = ({
                     const trip = tripById.get(r.tripId);
                     return (
                       <tr key={r.id}>
-                        <td className="text-xs text-[#a3a9b8] whitespace-nowrap">
+                        <td className="text-xs text-[var(--text-secondary)] whitespace-nowrap">
                           {i === 0 && (
                             <button
                               type="button"
@@ -187,7 +187,7 @@ export const StudentHistoryPage: FC<StudentHistoryPageProps> = ({
                         </td>
                         <td className="text-xs">
                           <span className="bus-pill">{r.busId}</span>
-                          <span className="ml-2 text-[#a3a9b8]">
+                          <span className="ml-2 text-[var(--text-secondary)]">
                             {trip?.tripDirection === 'to_home' ? 'To home' : 'To campus'}
                           </span>
                           <RideBadges ride={r} />

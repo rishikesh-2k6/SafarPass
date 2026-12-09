@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_session_service.dart';
+import '../theme/app_theme.dart';
 
 Future<void> showChangePinDialog(
   BuildContext context, {
@@ -19,7 +20,7 @@ Future<void> showChangePinDialog(
       builder: (ctx, setDialogState) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.lock_reset_rounded, color: Color(0xFF059669)),
+            Icon(Icons.lock_reset_rounded, color: AppColors.goDeep),
             SizedBox(width: 8),
             Text('Change Security PIN'),
           ],
@@ -30,7 +31,7 @@ Future<void> showChangePinDialog(
             children: [
               const Text(
                 'Enter your current PIN (first 6 digits of phone if auto-assigned) and pick a new 4–6 digit PIN.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -91,7 +92,7 @@ Future<void> showChangePinDialog(
                   errorText!,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFFDC2626),
+                    color: AppColors.stop,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -106,7 +107,7 @@ Future<void> showChangePinDialog(
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF059669),
+              backgroundColor: AppColors.goDeep,
               foregroundColor: Colors.white,
             ),
             onPressed: isSaving
@@ -140,7 +141,7 @@ Future<void> showChangePinDialog(
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            backgroundColor: const Color(0xFF10B981),
+                            backgroundColor: AppColors.go,
                             content: Text(res.message),
                           ),
                         );

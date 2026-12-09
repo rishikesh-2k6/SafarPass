@@ -4,6 +4,7 @@ import '../services/auth_session_service.dart';
 import 'driver_screen.dart';
 import 'student_screen.dart';
 import 'parent_screen.dart';
+import '../theme/app_theme.dart';
 
 enum UserRole { driver, student, parent }
 
@@ -78,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (id.isEmpty || pin.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          backgroundColor: Color(0xFFEF4444),
+          backgroundColor: AppColors.stop,
           content: Text('Please enter both your ID and PIN.'),
         ),
       );
@@ -97,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!result.success || result.session == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFEF4444),
+          backgroundColor: AppColors.stop,
           content: Text(result.message),
         ),
       );
@@ -165,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 'Exact locations and bus routes are deleted automatically after 6 months. '
                 'Ride records (date, bus and stop names) are kept. '
                 'Ask the transport office to delete your ride history.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ],
           ),
@@ -191,7 +192,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.page,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
@@ -205,24 +206,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF10B981), Color(0xFF059669)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.35),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
+                    color: AppColors.signal,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.ink, width: 3),
+                    boxShadow: const [
+                      BoxShadow(color: AppColors.ink, offset: Offset(0, 4)),
                     ],
                   ),
                   child: const Icon(
                     Icons.directions_bus_rounded,
                     size: 46,
-                    color: Colors.white,
+                    color: AppColors.ink,
                   ),
                 ),
               ),
@@ -231,20 +225,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 'VahanSync',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: 34,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
-                  letterSpacing: -0.5,
+                  color: AppColors.ink,
+                  letterSpacing: -0.8,
                 ),
               ),
               const SizedBox(height: 6),
               const Text(
-                'Smart Campus Transit',
+                'Your campus bus, live',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF64748B),
+                  color: AppColors.muted,
                 ),
               ),
               const SizedBox(height: 32),
@@ -255,10 +249,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.hairline),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                      color: AppColors.ink.withValues(alpha: 0.05),
                       blurRadius: 18,
                       offset: const Offset(0, 6),
                     ),
@@ -271,7 +265,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.sunken,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
@@ -308,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
+                        color: AppColors.inkSoft,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -316,9 +310,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _idController,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        prefixIcon: Icon(_idIcon, size: 20, color: const Color(0xFF64748B)),
+                        prefixIcon: Icon(_idIcon, size: 20, color: AppColors.muted),
                         hintText: _idHint,
-                        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        hintStyle: const TextStyle(fontSize: 13, color: AppColors.faint),
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -332,14 +326,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155),
+                            color: AppColors.inkSoft,
                           ),
                         ),
                         Text(
                           '4-6 Digits',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF94A3B8),
+                            color: AppColors.faint,
                           ),
                         ),
                       ],
@@ -359,7 +353,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         prefixIcon: const Icon(
                           Icons.lock_outline_rounded,
                           size: 20,
-                          color: Color(0xFF64748B),
+                          color: AppColors.muted,
                         ),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -367,7 +361,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
                             size: 20,
-                            color: const Color(0xFF64748B),
+                            color: AppColors.muted,
                           ),
                           onPressed: () {
                             setState(() {
@@ -376,7 +370,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                         ),
                         hintText: 'Enter 4-6 digit PIN',
-                        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        hintStyle: const TextStyle(fontSize: 13, color: AppColors.faint),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -386,7 +380,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 52,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F172A),
+                          backgroundColor: AppColors.ink,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -429,16 +423,16 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.sunken,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.hairline),
                 ),
                 child: Row(
                   children: [
                     const Icon(
                       Icons.verified_user_outlined,
                       size: 18,
-                      color: Color(0xFF10B981),
+                      color: AppColors.go,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -492,7 +486,7 @@ class _LoginScreenState extends State<LoginScreen> {
             Icon(
               icon,
               size: 20,
-              color: isSelected ? const Color(0xFF10B981) : const Color(0xFF64748B),
+              color: isSelected ? AppColors.go : AppColors.muted,
             ),
             const SizedBox(height: 4),
             Text(
@@ -501,7 +495,7 @@ class _LoginScreenState extends State<LoginScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                color: isSelected ? AppColors.ink : AppColors.muted,
               ),
             ),
           ],

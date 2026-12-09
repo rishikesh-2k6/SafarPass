@@ -10,6 +10,7 @@ import '../services/driver_telemetry_service.dart';
 import '../services/emergency_buzzer_service.dart';
 import '../utils/route_helpers.dart';
 import '../widgets/change_pin_dialog.dart';
+import '../theme/app_theme.dart';
 
 class DriverScreen extends StatefulWidget {
   final UserSession session;
@@ -120,7 +121,7 @@ class _DriverScreenState extends State<DriverScreen> {
         if (wasActive && !isActive) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              backgroundColor: Color(0xFF0F172A),
+              backgroundColor: AppColors.ink,
               content: Text('Trip concluded by fleet dispatch.'),
             ),
           );
@@ -204,7 +205,7 @@ class _DriverScreenState extends State<DriverScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF10B981),
+              backgroundColor: AppColors.go,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
@@ -226,7 +227,7 @@ class _DriverScreenState extends State<DriverScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: AppColors.go,
             content: Text('Destination updated to "$nextDest"'),
           ),
         );
@@ -266,7 +267,7 @@ class _DriverScreenState extends State<DriverScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
+                backgroundColor: AppColors.go,
                 foregroundColor: Colors.white,
               ),
               onPressed: () async {
@@ -282,7 +283,7 @@ class _DriverScreenState extends State<DriverScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFFEF4444),
+          backgroundColor: AppColors.stop,
           content: Text('Failed to start trip: $errorMsg'),
         ),
       );
@@ -329,13 +330,13 @@ class _DriverScreenState extends State<DriverScreen> {
                   homeTrip
                       ? 'If you end now they are dropped here and flagged "Missed scan-off".'
                       : 'If you end now they are dropped here, at the end of the trip.',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)),
+                  style: const TextStyle(fontSize: 12, color: AppColors.amberInk),
                 ),
               ],
               const SizedBox(height: 10),
               const Text(
                 'Bus broken down? Use "Breakdown": passengers are dropped here and board the replacement bus.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ],
           ),
@@ -356,7 +357,7 @@ class _DriverScreenState extends State<DriverScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
+              backgroundColor: AppColors.stop,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, 'end'),
@@ -387,7 +388,7 @@ class _DriverScreenState extends State<DriverScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            backgroundColor: Color(0xFF10B981),
+            backgroundColor: AppColors.go,
             content: Text('Trip completed successfully.'),
           ),
         );
@@ -423,7 +424,7 @@ class _DriverScreenState extends State<DriverScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEF4444),
+                backgroundColor: AppColors.stop,
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.pop(ctx, true),
@@ -465,7 +466,7 @@ class _DriverScreenState extends State<DriverScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFFB45309),
+            backgroundColor: AppColors.amberInk,
             duration: const Duration(seconds: 4),
             content: Text(
               'EMERGENCY SOS ($category) SENT! Passengers & Admin notified.',
@@ -506,32 +507,14 @@ class _DriverScreenState extends State<DriverScreen> {
         '${widget.session.loginId} • ${widget.session.fullName}';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.page,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        backgroundColor: AppColors.ink,
+        foregroundColor: Colors.white,
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                ),
-              ),
-              child: Text(
-                busId,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF065F46),
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
+            BusPlate(busId),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -545,7 +528,7 @@ class _DriverScreenState extends State<DriverScreen> {
                     driverLabel,
                     overflow: TextOverflow.ellipsis,
                     style:
-                        const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        const TextStyle(fontSize: 11, color: AppColors.faint),
                   ),
                 ],
               ),
@@ -556,7 +539,7 @@ class _DriverScreenState extends State<DriverScreen> {
           IconButton(
             tooltip: 'Change PIN',
             icon: const Icon(Icons.lock_reset_rounded,
-                color: Color(0xFF64748B), size: 21),
+                color: AppColors.faint, size: 21),
             onPressed: () => showChangePinDialog(
               context,
               sessionToken: widget.session.sessionToken,
@@ -565,7 +548,7 @@ class _DriverScreenState extends State<DriverScreen> {
           IconButton(
             tooltip: 'Logout',
             icon: const Icon(Icons.logout_rounded,
-                color: Color(0xFF64748B), size: 20),
+                color: AppColors.faint, size: 20),
             onPressed: _handleLogout,
           ),
         ],
@@ -573,7 +556,7 @@ class _DriverScreenState extends State<DriverScreen> {
       body: SafeArea(
         child: _isLoading
             ? const Center(
-                child: CircularProgressIndicator(color: Color(0xFF10B981)),
+                child: CircularProgressIndicator(color: AppColors.go),
               )
             : Column(
                 children: [
@@ -582,7 +565,7 @@ class _DriverScreenState extends State<DriverScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
-                      color: const Color(0xFFDC2626),
+                      color: AppColors.stop,
                       child: Row(
                         children: [
                           const Icon(Icons.notifications_active_rounded,
@@ -601,7 +584,7 @@ class _DriverScreenState extends State<DriverScreen> {
                           TextButton(
                             style: TextButton.styleFrom(
                               backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFF991B1B),
+                              foregroundColor: AppColors.stopInk,
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 4),
                             ),
@@ -647,10 +630,10 @@ class _DriverScreenState extends State<DriverScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.hairline),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                    color: AppColors.ink.withValues(alpha: 0.04),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -662,10 +645,10 @@ class _DriverScreenState extends State<DriverScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
+                      color: AppColors.goWash,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.3),
+                        color: AppColors.go.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
@@ -675,7 +658,7 @@ class _DriverScreenState extends State<DriverScreen> {
                           width: 8,
                           height: 8,
                           decoration: const BoxDecoration(
-                            color: Color(0xFF10B981),
+                            color: AppColors.go,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -685,7 +668,7 @@ class _DriverScreenState extends State<DriverScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF065F46),
+                            color: AppColors.goInk,
                           ),
                         ),
                       ],
@@ -698,7 +681,7 @@ class _DriverScreenState extends State<DriverScreen> {
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.ink,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -706,7 +689,7 @@ class _DriverScreenState extends State<DriverScreen> {
                     'Bus: $busId • ${widget.session.busCapacity} Seats',
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: AppColors.muted,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -715,7 +698,7 @@ class _DriverScreenState extends State<DriverScreen> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.sunken,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -749,11 +732,11 @@ class _DriverScreenState extends State<DriverScreen> {
                     textInputAction: TextInputAction.done,
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.location_on_rounded,
-                          size: 20, color: Color(0xFF10B981)),
+                          size: 20, color: AppColors.go),
                       labelText: 'Bus Destination',
                       hintText: 'e.g. Main Campus Gate / Vijayawada',
                       hintStyle:
-                          TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                          TextStyle(fontSize: 13, color: AppColors.faint),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -763,19 +746,10 @@ class _DriverScreenState extends State<DriverScreen> {
                     height: 185,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF10B981), Color(0xFF059669)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFF10B981).withValues(alpha: 0.38),
-                          blurRadius: 26,
-                          spreadRadius: 4,
-                          offset: const Offset(0, 8),
-                        ),
+                      color: AppColors.signal,
+                      border: Border.all(color: AppColors.ink, width: 4),
+                      boxShadow: const [
+                        BoxShadow(color: AppColors.ink, offset: Offset(0, 6)),
                       ],
                     ),
                     child: Material(
@@ -789,16 +763,16 @@ class _DriverScreenState extends State<DriverScreen> {
                             Icon(
                               Icons.directions_bus_rounded,
                               size: 62,
-                              color: Colors.white,
+                              color: AppColors.ink,
                             ),
                             SizedBox(height: 10),
                             Text(
-                              'START TRIP',
+                              'Start trip',
                               style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
+                                color: AppColors.ink,
+                                fontSize: 22,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: 1.2,
+                                letterSpacing: -0.2,
                               ),
                             ),
                           ],
@@ -813,15 +787,15 @@ class _DriverScreenState extends State<DriverScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.page,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.hairline),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.schedule_rounded,
-                              size: 16, color: Color(0xFF059669)),
+                              size: 16, color: AppColors.goDeep),
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
@@ -829,7 +803,7 @@ class _DriverScreenState extends State<DriverScreen> {
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: AppColors.inkSoft,
                               ),
                             ),
                           ),
@@ -852,7 +826,7 @@ class _DriverScreenState extends State<DriverScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10,
-                      color: Color(0xFF94A3B8),
+                      color: AppColors.faint,
                     ),
                   ),
                 ],
@@ -876,10 +850,10 @@ class _DriverScreenState extends State<DriverScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.hairline),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                  color: AppColors.ink.withValues(alpha: 0.03),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -897,7 +871,7 @@ class _DriverScreenState extends State<DriverScreen> {
                       height: 8,
                       decoration: BoxDecoration(
                         color: isLiveOk
-                            ? const Color(0xFF10B981)
+                            ? AppColors.go
                             : Colors.amber.shade700,
                         shape: BoxShape.circle,
                       ),
@@ -911,7 +885,7 @@ class _DriverScreenState extends State<DriverScreen> {
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: isLiveOk
-                              ? const Color(0xFF065F46)
+                              ? AppColors.goInk
                               : Colors.amber.shade900,
                         ),
                       ),
@@ -929,7 +903,7 @@ class _DriverScreenState extends State<DriverScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.hairline),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -937,14 +911,14 @@ class _DriverScreenState extends State<DriverScreen> {
                 Row(
                   children: [
                     const Icon(Icons.schedule_rounded,
-                        size: 17, color: Color(0xFF059669)),
+                        size: 17, color: AppColors.goDeep),
                     const SizedBox(width: 8),
                     Text(
                       'Started: ${_telemetryService.tripStartedAt != null ? _formatClockTime(_telemetryService.tripStartedAt!) : "Just now"}',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: AppColors.ink,
                       ),
                     ),
                   ],
@@ -953,7 +927,7 @@ class _DriverScreenState extends State<DriverScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: AppColors.goWash,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -961,7 +935,7 @@ class _DriverScreenState extends State<DriverScreen> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF065F46),
+                      color: AppColors.goInk,
                     ),
                   ),
                 ),
@@ -976,12 +950,12 @@ class _DriverScreenState extends State<DriverScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.hairline),
             ),
             child: Row(
               children: [
                 const Icon(Icons.location_on_rounded,
-                    size: 18, color: Color(0xFF10B981)),
+                    size: 18, color: AppColors.go),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -992,7 +966,7 @@ class _DriverScreenState extends State<DriverScreen> {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF64748B),
+                          color: AppColors.muted,
                           letterSpacing: 0.6,
                         ),
                       ),
@@ -1005,8 +979,8 @@ class _DriverScreenState extends State<DriverScreen> {
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: _currentDestination.isNotEmpty
-                              ? const Color(0xFF0F172A)
-                              : const Color(0xFF94A3B8),
+                              ? AppColors.ink
+                              : AppColors.faint,
                         ),
                       ),
                     ],
@@ -1028,10 +1002,10 @@ class _DriverScreenState extends State<DriverScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.hairline),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                  color: AppColors.ink.withValues(alpha: 0.04),
                   blurRadius: 14,
                   offset: const Offset(0, 4),
                 ),
@@ -1047,27 +1021,27 @@ class _DriverScreenState extends State<DriverScreen> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: AppColors.ink,
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
+                        color: AppColors.goWash,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Row(
                         children: [
                           Icon(Icons.autorenew_rounded,
-                              size: 13, color: Color(0xFF10B981)),
+                              size: 13, color: AppColors.go),
                           SizedBox(width: 4),
                           Text(
                             'Auto-refreshing 15s',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF065F46),
+                              color: AppColors.goInk,
                             ),
                           ),
                         ],
@@ -1079,9 +1053,9 @@ class _DriverScreenState extends State<DriverScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.page,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.hairline),
                   ),
                   child: _currentQrPayload.isNotEmpty
                       ? QrImageView(
@@ -1094,7 +1068,7 @@ class _DriverScreenState extends State<DriverScreen> {
                           height: 200,
                           child: Center(
                             child: CircularProgressIndicator(
-                              color: Color(0xFF10B981),
+                              color: AppColors.go,
                             ),
                           ),
                         ),
@@ -1105,7 +1079,7 @@ class _DriverScreenState extends State<DriverScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF64748B),
+                    color: AppColors.muted,
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -1114,7 +1088,7 @@ class _DriverScreenState extends State<DriverScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.ink,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
@@ -1128,7 +1102,7 @@ class _DriverScreenState extends State<DriverScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF94A3B8),
+                              color: AppColors.faint,
                               letterSpacing: 0.8,
                             ),
                           ),
@@ -1137,7 +1111,7 @@ class _DriverScreenState extends State<DriverScreen> {
                             'Live AppSync Sync • Voice TTS',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF10B981),
+                              color: AppColors.go,
                             ),
                           ),
                         ],
@@ -1148,8 +1122,8 @@ class _DriverScreenState extends State<DriverScreen> {
                         decoration: BoxDecoration(
                           // Red once the bus is over its seat capacity
                           color: _boardedCount > widget.session.busCapacity
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF10B981),
+                              ? AppColors.stop
+                              : AppColors.go,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -1176,18 +1150,18 @@ class _DriverScreenState extends State<DriverScreen> {
             height: 48,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFF0F172A), width: 1.2),
+                side: const BorderSide(color: AppColors.ink, width: 1.2),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              icon: const Icon(Icons.groups_rounded, color: Color(0xFF0F172A)),
+              icon: const Icon(Icons.groups_rounded, color: AppColors.ink),
               label: Text(
                 'PASSENGERS ($_boardedCount ON BOARD)',
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.ink,
                 ),
               ),
               onPressed: () => PassengerRosterSheet.show(context, _telemetryService),
@@ -1205,15 +1179,15 @@ class _DriverScreenState extends State<DriverScreen> {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(
-                          color: Color(0xFFD97706), width: 1.5),
-                      backgroundColor: const Color(0xFFFFFBEB),
+                          color: AppColors.amber, width: 1.5),
+                      backgroundColor: AppColors.signalWash,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     icon: const Icon(
                       Icons.warning_amber_rounded,
-                      color: Color(0xFFD97706),
+                      color: AppColors.amber,
                       size: 20,
                     ),
                     label: const Text(
@@ -1221,7 +1195,7 @@ class _DriverScreenState extends State<DriverScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFFB45309),
+                        color: AppColors.amberInk,
                       ),
                     ),
                     onPressed: _handleTriggerSos,
@@ -1235,7 +1209,7 @@ class _DriverScreenState extends State<DriverScreen> {
                   height: 54,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEF4444),
+                      backgroundColor: AppColors.stop,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -1294,8 +1268,8 @@ class _DriverScreenState extends State<DriverScreen> {
               icon,
               size: 16,
               color: isSelected
-                  ? const Color(0xFF059669)
-                  : const Color(0xFF64748B),
+                  ? AppColors.goDeep
+                  : AppColors.muted,
             ),
             const SizedBox(width: 6),
             Text(
@@ -1304,8 +1278,8 @@ class _DriverScreenState extends State<DriverScreen> {
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected
-                    ? const Color(0xFF0F172A)
-                    : const Color(0xFF64748B),
+                    ? AppColors.ink
+                    : AppColors.muted,
               ),
             ),
           ],

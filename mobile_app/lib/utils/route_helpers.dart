@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import '../theme/app_theme.dart';
 
 class BusStopPoint {
   final int order;
@@ -82,7 +83,7 @@ Future<String?> showSosCategoryPickerDialog(
     builder: (ctx) => AlertDialog(
       title: Row(
         children: [
-          const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626)),
+          const Icon(Icons.warning_amber_rounded, color: AppColors.stop),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -90,7 +91,7 @@ Future<String?> showSosCategoryPickerDialog(
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF991B1B),
+                color: AppColors.stopInk,
               ),
             ),
           ),
@@ -102,7 +103,7 @@ Future<String?> showSosCategoryPickerDialog(
         children: [
           Text(
             subtitle,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+            style: const TextStyle(fontSize: 12, color: AppColors.secondary),
           ),
           const SizedBox(height: 14),
           _buildSosCategoryBtn(
@@ -110,7 +111,7 @@ Future<String?> showSosCategoryPickerDialog(
             category: 'medical',
             label: 'Medical Emergency',
             icon: Icons.medical_services_rounded,
-            color: const Color(0xFFDC2626),
+            color: AppColors.stop,
           ),
           const SizedBox(height: 8),
           _buildSosCategoryBtn(
@@ -118,7 +119,7 @@ Future<String?> showSosCategoryPickerDialog(
             category: 'accident',
             label: 'Accident',
             icon: Icons.car_crash_rounded,
-            color: const Color(0xFFB45309),
+            color: AppColors.amberInk,
           ),
           const SizedBox(height: 8),
           _buildSosCategoryBtn(
@@ -126,7 +127,7 @@ Future<String?> showSosCategoryPickerDialog(
             category: 'mechanical',
             label: 'Mechanical Breakdown',
             icon: Icons.build_circle_rounded,
-            color: const Color(0xFF334155),
+            color: AppColors.inkSoft,
           ),
         ],
       ),

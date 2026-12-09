@@ -38,7 +38,7 @@ const DEFAULT_CENTER: [number, number] = [16.4632, 80.5064];
 function stopIcon(order: number) {
   return new L.DivIcon({
     className: 'stop-pin-marker',
-    html: `<div style="background:#1a1e28;color:#eef0f5;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;border:1.5px solid #eef0f5;">${order}</div>`,
+    html: `<div style="background:#edeff2;color:#1b2330;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;border:1.5px solid #1b2330;">${order}</div>`,
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   });
@@ -193,20 +193,20 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
             {stats.map(({ icon: Icon, label, value }) => (
               <div
                 key={label}
-                className="p-3 rounded-lg bg-[#161a24] border border-[rgba(238,240,245,0.06)]"
+                className="p-3 rounded-lg bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.06)]"
               >
-                <div className="flex items-center gap-1.5 text-xs text-[#7a8296]">
+                <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                   <Icon size={12} strokeWidth={1.5} />
                   <span>{label}</span>
                 </div>
-                <div className="mt-1 text-sm font-medium text-[#eef0f5] font-mono tabular-nums truncate">
+                <div className="mt-1 text-sm font-medium text-[var(--text-primary)] font-mono tabular-nums truncate">
                   {value}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="rounded-lg overflow-hidden border border-[rgba(238,240,245,0.08)] h-80 relative">
+          <div className="rounded-lg overflow-hidden border border-[rgba(27,35,48,0.08)] h-80 relative">
             <MapContainer
               center={allPoints[0] ?? DEFAULT_CENTER}
               zoom={14}
@@ -222,7 +222,7 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
               {plannedStops.length >= 2 && (
                 <Polyline
                   positions={plannedStops.map((s) => [s.lat, s.lng] as [number, number])}
-                  pathOptions={{ color: '#7a8296', weight: 3, opacity: 0.7, dashArray: '6 8' }}
+                  pathOptions={{ color: '#6b7482', weight: 3, opacity: 0.7, dashArray: '6 8' }}
                 />
               )}
               {plannedStops.map((stop, idx) => (
@@ -238,13 +238,13 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
               ))}
 
               {path.length >= 2 && (
-                <Polyline positions={path} pathOptions={{ color: '#10b981', weight: 5 }} />
+                <Polyline positions={path} pathOptions={{ color: '#2350c2', weight: 5 }} />
               )}
               {path.length > 0 && (
                 <CircleMarker
                   center={path[0]}
                   radius={7}
-                  pathOptions={{ color: '#06281e', fillColor: '#10b981', fillOpacity: 1, weight: 2 }}
+                  pathOptions={{ color: '#1b2330', fillColor: '#f2b705', fillOpacity: 1, weight: 2 }}
                 >
                   <Tooltip>Start {formatTime(trip.startedAt)}</Tooltip>
                 </CircleMarker>
@@ -254,8 +254,8 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                   center={path[path.length - 1]}
                   radius={7}
                   pathOptions={{
-                    color: '#0b0d14',
-                    fillColor: isLive ? '#e5a93b' : '#e5484d',
+                    color: '#ffffff',
+                    fillColor: isLive ? '#d68c00' : '#c42b3b',
                     fillOpacity: 1,
                     weight: 2,
                   }}
@@ -271,7 +271,7 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                   key={log.id}
                   center={[log.scanLat as number, log.scanLng as number]}
                   radius={5}
-                  pathOptions={{ color: '#0b0d14', fillColor: '#3b82f6', fillOpacity: 1, weight: 1.5 }}
+                  pathOptions={{ color: '#ffffff', fillColor: '#2350c2', fillOpacity: 1, weight: 1.5 }}
                 >
                   <Tooltip>
                     {log.studentName || log.studentId} got on {formatTime(log.scannedAt)}
@@ -284,7 +284,7 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                   key={`${log.id}-off`}
                   center={[log.alightLat as number, log.alightLng as number]}
                   radius={5}
-                  pathOptions={{ color: '#0b0d14', fillColor: '#f97316', fillOpacity: 1, weight: 1.5 }}
+                  pathOptions={{ color: '#ffffff', fillColor: '#e0641b', fillOpacity: 1, weight: 1.5 }}
                 >
                   <Tooltip>
                     {log.studentName || log.studentId} got off {formatTime(log.alightedAt)}
@@ -299,7 +299,7 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
 
             {path.length === 0 && (
               <div className="absolute inset-x-0 top-3 z-[500] flex justify-center pointer-events-none">
-                <div className="bg-[#0b0d14]/90 text-[#a3a9b8] text-xs px-3 py-1.5 rounded-md border border-[rgba(238,240,245,0.12)]">
+                <div className="bg-[var(--bg-sunken)]/90 text-[var(--text-secondary)] text-xs px-3 py-1.5 rounded-md border border-[rgba(27,35,48,0.12)]">
                   {isLive
                     ? 'Waiting for the first GPS position from the driver'
                     : 'No driven path was recorded for this trip'}
@@ -308,25 +308,25 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#7a8296]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-muted)]">
             <span className="flex items-center gap-1.5">
-              <span className="w-4 h-1 rounded bg-[#10b981]" /> Driven path
+              <span className="w-4 h-1 rounded bg-[var(--signal)]" /> Driven path
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dashed border-[#7a8296]" /> Planned route
+              <span className="w-4 border-t-2 border-dashed border-[var(--text-muted)]" /> Planned route
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6]" /> Got on
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--route)]" /> Got on
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#f97316]" /> Got off
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--alight)]" /> Got off
             </span>
           </div>
 
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <Users size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
-              <span className="text-sm font-medium text-[#eef0f5]">
+              <Users size={14} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
+              <span className="text-sm font-medium text-[var(--text-primary)]">
                 Passengers ({boarded.length} {boarded.length === 1 ? 'ride' : 'rides'})
               </span>
             </div>
@@ -346,22 +346,22 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                     {boarded.map(({ log, pickup }) => (
                       <tr key={log.id}>
                         <td className="font-medium">{log.studentName || 'Passenger'}</td>
-                        <td className="text-[#a3a9b8] font-mono text-xs">{log.studentId}</td>
-                        <td className="text-[#a3a9b8] text-xs">
+                        <td className="text-[var(--text-secondary)] font-mono text-xs">{log.studentId}</td>
+                        <td className="text-[var(--text-secondary)] text-xs">
                           <span className="font-mono tabular-nums">{formatTime(log.scannedAt)}</span>
                           {(log.boardStopName || pickup) && (
-                            <span className="flex items-center gap-1 text-[#7a8296]">
+                            <span className="flex items-center gap-1 text-[var(--text-muted)]">
                               <MapPin size={12} strokeWidth={1.5} />
                               {log.boardStopName ?? `${pickup?.name} (usual stop)`}
                             </span>
                           )}
                         </td>
-                        <td className="text-[#a3a9b8] text-xs">
+                        <td className="text-[var(--text-secondary)] text-xs">
                           {log.alightedAt ? (
                             <>
                               <span className="font-mono tabular-nums">{formatTime(log.alightedAt)}</span>
                               <span
-                                className={`block ${log.alightMethod === 'missed_scan' ? 'text-[#e5a93b]' : 'text-[#7a8296]'}`}
+                                className={`block ${log.alightMethod === 'missed_scan' ? 'text-[var(--warning)]' : 'text-[var(--text-muted)]'}`}
                               >
                                 {[log.alightStopName, formatAlightMethod(log.alightMethod)]
                                   .filter(Boolean)
@@ -369,20 +369,20 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                               </span>
                             </>
                           ) : (
-                            <span className="text-[#4cc38a]">On board</span>
+                            <span className="text-[var(--positive)]">On board</span>
                           )}
                         </td>
                         <td className="text-xs">
-                          <span className="text-[#a3a9b8]">
+                          <span className="text-[var(--text-secondary)]">
                             {log.markedByAdmin ? 'Marked by admin' : 'QR scan'}
                           </span>
                           {log.isGuest && (
-                            <span className="ml-2 px-1.5 py-0.5 rounded bg-[rgba(59,130,246,0.14)] text-[#7aa7f7]">
+                            <span className="ml-2 px-1.5 py-0.5 rounded bg-[rgba(35,80,194,0.14)] text-[var(--route)]">
                               Guest{log.assignedBusId ? ` (usual ${log.assignedBusId})` : ''}
                             </span>
                           )}
                           {log.unpaidOverride && (
-                            <span className="ml-2 px-1.5 py-0.5 rounded bg-[rgba(229,169,59,0.14)] text-[#e5a93b]">
+                            <span className="ml-2 px-1.5 py-0.5 rounded bg-[rgba(214,140,0,0.14)] text-[var(--warning)]">
                               Grace
                             </span>
                           )}
@@ -393,7 +393,7 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
                 </table>
               </div>
             ) : (
-              <div className="py-5 text-center text-xs text-[#7a8296] border border-dashed border-[rgba(238,240,245,0.1)] rounded-lg">
+              <div className="py-5 text-center text-xs text-[var(--text-muted)] border border-dashed border-[rgba(27,35,48,0.1)] rounded-lg">
                 No passengers boarded this trip
               </div>
             )}

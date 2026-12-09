@@ -250,17 +250,17 @@ export const BusesManager: FC<BusesManagerProps> = ({
     <div className="manager-view">
       {toastMessage && (
         <div className="floating-toast">
-          <CheckCircle size={16} strokeWidth={1.5} className="text-[#4cc38a]" />
+          <CheckCircle size={16} strokeWidth={1.5} className="text-[var(--positive)]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       <div className="manager-header-strip">
         <div>
-          <h2 className="text-lg font-medium text-[#eef0f5]">
+          <h2 className="text-lg font-medium text-[var(--text-primary)]">
             Fleet directory
           </h2>
-          <p className="text-xs text-[#7a8296] mt-0.5 tabular-nums">
+          <p className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
             {buses.length} registered {buses.length === 1 ? 'bus' : 'buses'}
           </p>
         </div>
@@ -308,17 +308,17 @@ export const BusesManager: FC<BusesManagerProps> = ({
                       <BusIcon size={18} strokeWidth={1.5} />
                     </div>
                     <div>
-                      <h3 className="font-medium text-base text-[#eef0f5] font-mono">
+                      <h3 className="font-medium text-base text-[var(--text-primary)] font-mono">
                         {bus.busId}
                       </h3>
-                      <p className="text-xs text-[#a3a9b8] mt-0.5">
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                         {bus.routeName}
                       </p>
-                      <p className="text-xs text-[#7a8296] mt-0.5">
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5">
                         Destination: {bus.destination || 'Not assigned'} • {busStops.length} stops
                       </p>
                       {overrideOn && (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-[#e5a93b] mt-1">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[var(--warning)] mt-1">
                           <ShieldCheck size={13} strokeWidth={1.5} /> Unpaid grace active
                         </span>
                       )}
@@ -365,7 +365,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
 
                 <div className="secret-key-box">
                   <div className="secret-header">
-                    <span className="text-xs text-[#7a8296] flex items-center gap-1.5">
+                    <span className="text-xs text-[var(--text-muted)] flex items-center gap-1.5">
                       <Key size={13} strokeWidth={1.5} />
                       <span>QR signing secret</span>
                     </span>
@@ -389,7 +389,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
                         title="Copy secret"
                       >
                         {copiedId === bus.busId ? (
-                          <Check size={14} strokeWidth={1.5} className="text-[#4cc38a]" />
+                          <Check size={14} strokeWidth={1.5} className="text-[var(--positive)]" />
                         ) : (
                           <Copy size={14} strokeWidth={1.5} />
                         )}
@@ -398,11 +398,11 @@ export const BusesManager: FC<BusesManagerProps> = ({
                   </div>
                   <div className="secret-val font-mono">
                     {isRevealed ? (
-                      <span className="text-[#a3a9b8] break-all select-all">
+                      <span className="text-[var(--text-secondary)] break-all select-all">
                         {bus.qrSecret}
                       </span>
                     ) : (
-                      <span className="text-[#7a8296]">
+                      <span className="text-[var(--text-muted)]">
                         {bus.qrSecret.substring(0, 10)}••••••••••••
                       </span>
                     )}
@@ -416,7 +416,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
                     onClick={() => onSelectBusDetail(bus.busId)}
                     title="Inspect route, passengers, and trip history"
                   >
-                    <Route size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                    <Route size={14} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
                     <span>Details</span>
                   </button>
                   <button
@@ -425,7 +425,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
                     onClick={() => handleOpenEditModal(bus)}
                     title="Edit route or capacity"
                   >
-                    <Edit2 size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                    <Edit2 size={14} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
                     <span>Edit</span>
                   </button>
                   <button
@@ -434,7 +434,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
                     onClick={() => handleRotate(bus.busId)}
                     title="Generate new QR secret"
                   >
-                    <RotateCw size={14} strokeWidth={1.5} className="text-[#a3a9b8]" />
+                    <RotateCw size={14} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
                     <span>Rotate key</span>
                   </button>
                   <button
@@ -453,9 +453,9 @@ export const BusesManager: FC<BusesManagerProps> = ({
         </div>
       ) : (
         <div className="empty-manager-state">
-          <BusIcon size={28} strokeWidth={1.5} className="text-[#7a8296] mb-3" />
-          <h4 className="text-base font-medium text-[#eef0f5]">No buses found</h4>
-          <p className="text-sm text-[#7a8296] max-w-md mt-1">
+          <BusIcon size={28} strokeWidth={1.5} className="text-[var(--text-muted)] mb-3" />
+          <h4 className="text-base font-medium text-[var(--text-primary)]">No buses found</h4>
+          <p className="text-sm text-[var(--text-muted)] max-w-md mt-1">
             {searchQuery
               ? `No registered buses match "${searchQuery}"`
               : 'Register a campus bus to configure ordered routes, seating strength, and live telemetry'}
@@ -560,7 +560,7 @@ export const BusesManager: FC<BusesManagerProps> = ({
                     <label>HMAC-SHA256 QR secret</label>
                     <button
                       type="button"
-                      className="text-xs text-[#a3a9b8] hover:text-[#eef0f5] flex items-center gap-1"
+                      className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1"
                       onClick={() => setFormQrSecret(generateRandomSecret(formBusId))}
                     >
                       <RotateCw size={12} strokeWidth={1.5} />

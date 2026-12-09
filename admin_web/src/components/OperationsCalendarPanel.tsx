@@ -145,9 +145,9 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
       <div className="panel-header">
         <div className="panel-title-group">
           {viewMode === 'calendar' ? (
-            <Calendar size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
+            <Calendar size={16} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
           ) : (
-            <Users size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
+            <Users size={16} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
           )}
           <h2 className="panel-title">
             {viewMode === 'calendar' ? 'Trip calendar and summary' : 'Live attendance ledger'}
@@ -174,24 +174,24 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
 
       {viewMode === 'calendar' ? (
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-[#0e1118] border border-[rgba(238,240,245,0.08)]">
+          <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.08)]">
             <div className="flex items-center justify-between mb-3 gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => shiftMonth(-1)}
-                  className="w-8 h-8 rounded-lg bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] text-[#a3a9b8] hover:text-[#eef0f5] flex items-center justify-center"
+                  className="w-8 h-8 rounded-lg bg-[var(--bg-raised)] border border-[rgba(27,35,48,0.08)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
                   title="Previous month"
                 >
                   <ChevronLeft size={16} strokeWidth={1.5} />
                 </button>
-                <span className="text-sm font-medium text-[#eef0f5] min-w-[136px] text-center">
+                <span className="text-sm font-medium text-[var(--text-primary)] min-w-[136px] text-center">
                   {MONTH_NAMES[monthCursor.getMonth()]} {monthCursor.getFullYear()}
                 </span>
                 <button
                   type="button"
                   onClick={() => shiftMonth(1)}
-                  className="w-8 h-8 rounded-lg bg-[#1a1e28] border border-[rgba(238,240,245,0.08)] text-[#a3a9b8] hover:text-[#eef0f5] flex items-center justify-center"
+                  className="w-8 h-8 rounded-lg bg-[var(--bg-raised)] border border-[rgba(27,35,48,0.08)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
                   title="Next month"
                 >
                   <ChevronRight size={16} strokeWidth={1.5} />
@@ -201,14 +201,14 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                 <button
                   type="button"
                   onClick={jumpToToday}
-                  className="text-xs font-medium text-[#eef0f5] px-2.5 h-7 rounded-md bg-[#1a1e28] border border-[rgba(238,240,245,0.1)] hover:border-[rgba(238,240,245,0.2)]"
+                  className="text-xs font-medium text-[var(--text-primary)] px-2.5 h-7 rounded-md bg-[var(--bg-raised)] border border-[rgba(27,35,48,0.1)] hover:border-[rgba(27,35,48,0.2)]"
                 >
                   Today
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-7 gap-1 text-center text-xs text-[#7a8296] mb-1.5">
+            <div className="grid grid-cols-7 gap-1 text-center text-xs text-[var(--text-muted)] mb-1.5">
               <span>Sun</span>
               <span>Mon</span>
               <span>Tue</span>
@@ -238,17 +238,17 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                     aria-label={`Open report for ${cell.dateKey}`}
                     className={`h-8 rounded-lg text-xs font-medium tabular-nums relative flex items-center justify-center transition-colors ${
                       isSelected
-                        ? 'bg-[#10b981] text-[#06281e] font-semibold'
+                        ? 'bg-[var(--signal)] text-[var(--on-signal)] font-semibold'
                         : isToday
-                        ? 'bg-[#1a1e28] text-[#eef0f5] ring-1 ring-[rgba(16,185,129,0.5)]'
-                        : 'bg-[#161a24] text-[#a3a9b8] hover:bg-[#1a1e28] hover:text-[#eef0f5]'
+                        ? 'bg-[var(--bg-raised)] text-[var(--text-primary)] ring-1 ring-[rgba(35,80,194,0.5)]'
+                        : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <span>{cell.day}</span>
                     {hasTrip && (
                       <span
                         className={`w-1.5 h-1.5 rounded-full absolute bottom-1 ${
-                          isSelected ? 'bg-[#06281e]' : 'bg-[#10b981]'
+                          isSelected ? 'bg-[var(--on-signal)]' : 'bg-[var(--signal)]'
                         }`}
                       />
                     )}
@@ -258,24 +258,24 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#0e1118] border border-[rgba(238,240,245,0.08)] space-y-3">
+          <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.08)] space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-xs font-medium text-[#eef0f5] font-mono tabular-nums">
+              <span className="text-xs font-medium text-[var(--text-primary)] font-mono tabular-nums">
                 {selectedDateKey}
                 {selectedBusFilter !== 'all' ? ` • ${selectedBusFilter}` : ''}
               </span>
-              <div className="flex items-center gap-3 text-xs text-[#a3a9b8] font-mono tabular-nums">
+              <div className="flex items-center gap-3 text-xs text-[var(--text-secondary)] font-mono tabular-nums">
                 <button
                   type="button"
                   onClick={() => navigate({ page: 'day', date: selectedDateKey })}
-                  className="font-sans text-[#10b981] hover:underline"
+                  className="font-sans text-[var(--route)] hover:underline"
                 >
                   Open day report
                 </button>
                 <span>
                   {tripsOnDate.length} {tripsOnDate.length === 1 ? 'trip' : 'trips'}
                 </span>
-                <span className="text-[#7a8296]">•</span>
+                <span className="text-[var(--text-muted)]">•</span>
                 <span>{logsOnDate.length} passengers</span>
               </div>
             </div>
@@ -305,35 +305,35 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                       type="button"
                       onClick={() => setOpenTripId(t.id)}
                       title="View trip details"
-                      className="w-full text-left p-3 rounded-lg bg-[#161a24] border border-[rgba(238,240,245,0.06)] hover:border-[rgba(16,185,129,0.45)] hover:bg-[#1a1e28] transition-colors text-xs flex flex-col gap-1.5"
+                      className="w-full text-left p-3 rounded-lg bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.06)] hover:border-[rgba(35,80,194,0.45)] hover:bg-[var(--bg-raised)] transition-colors text-xs flex flex-col gap-1.5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-medium text-[#eef0f5]">
+                        <span className="font-medium text-[var(--text-primary)]">
                           <span className="font-mono">{t.busId}</span> • Trip {idx + 1} (
                           {t.tripDirection === 'to_home' ? 'To home' : 'To campus'})
                           {t.endReason === 'breakdown' && (
-                            <span className="ml-2 text-[#e5484d]">Breakdown</span>
+                            <span className="ml-2 text-[var(--negative)]">Breakdown</span>
                           )}
                         </span>
-                        <span className="font-mono tabular-nums text-[#4cc38a]">
+                        <span className="font-mono tabular-nums text-[var(--positive)]">
                           {tripLogs.length} boarded
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-[#a3a9b8] font-mono tabular-nums">
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)] font-mono tabular-nums">
                         <span className="flex items-center gap-1.5">
-                          <Clock size={12} strokeWidth={1.5} className="text-[#7a8296]" />
+                          <Clock size={12} strokeWidth={1.5} className="text-[var(--text-muted)]" />
                           {startLabel} – {endLabel}
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <Route size={12} strokeWidth={1.5} className="text-[#7a8296]" />
+                          <Route size={12} strokeWidth={1.5} className="text-[var(--text-muted)]" />
                           {(t.distanceKm ?? 0).toFixed(2)} km
                         </span>
                         <span>Driver {t.driverId}</span>
                       </div>
                       {tripLogs.length > 0 && (
-                        <div className="text-xs text-[#7a8296] pt-1.5 border-t border-[rgba(238,240,245,0.06)]">
+                        <div className="text-xs text-[var(--text-muted)] pt-1.5 border-t border-[rgba(27,35,48,0.06)]">
                           Passengers:{' '}
-                          <span className="text-[#a3a9b8]">
+                          <span className="text-[var(--text-secondary)]">
                             {tripLogs.map((l) => l.studentName || l.studentId).join(', ')}
                           </span>
                         </div>
@@ -343,7 +343,7 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                 })}
               </div>
             ) : (
-              <div className="py-6 text-center text-xs text-[#7a8296] border border-dashed border-[rgba(238,240,245,0.1)] rounded-lg">
+              <div className="py-6 text-center text-xs text-[var(--text-muted)] border border-dashed border-[rgba(27,35,48,0.1)] rounded-lg">
                 No bus trips or passenger boarding records on {selectedDateKey}
               </div>
             )}
@@ -391,38 +391,38 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                       <td>
                         <span className="font-medium">{log.studentName || 'Passenger'}</span>
                         {log.unpaidOverride && (
-                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-[rgba(229,169,59,0.14)] text-[#e5a93b]">
+                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-[rgba(214,140,0,0.14)] text-[var(--warning)]">
                             Grace
                           </span>
                         )}
                         {log.isGuest && (
-                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-[rgba(59,130,246,0.14)] text-[#7aa7f7]">
+                          <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-[rgba(35,80,194,0.14)] text-[var(--route)]">
                             Guest
                           </span>
                         )}
                       </td>
-                      <td className="text-[#a3a9b8] font-mono text-xs">{log.studentId}</td>
+                      <td className="text-[var(--text-secondary)] font-mono text-xs">{log.studentId}</td>
                       <td>
                         <span className="bus-pill">{log.busId}</span>
                       </td>
-                      <td className="text-[#a3a9b8] text-xs">
+                      <td className="text-[var(--text-secondary)] text-xs">
                         <span className="font-mono">
                           {log.scannedAt
                             ? new Date(log.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                             : 'Just now'}
                         </span>
                         {log.boardStopName && (
-                          <span className="block text-[#7a8296]">{log.boardStopName}</span>
+                          <span className="block text-[var(--text-muted)]">{log.boardStopName}</span>
                         )}
                       </td>
-                      <td className="text-[#a3a9b8] text-xs">
+                      <td className="text-[var(--text-secondary)] text-xs">
                         {log.alightedAt ? (
                           <>
                             <span className="font-mono">
                               {new Date(log.alightedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
                             <span
-                              className={`block ${log.alightMethod === 'missed_scan' ? 'text-[#e5a93b]' : 'text-[#7a8296]'}`}
+                              className={`block ${log.alightMethod === 'missed_scan' ? 'text-[var(--warning)]' : 'text-[var(--text-muted)]'}`}
                             >
                               {[log.alightStopName, formatAlightMethod(log.alightMethod)]
                                 .filter(Boolean)
@@ -430,14 +430,14 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                             </span>
                           </>
                         ) : (
-                          <span className="text-[#4cc38a]">On board</span>
+                          <span className="text-[var(--positive)]">On board</span>
                         )}
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="py-10 text-center text-xs text-[#7a8296]">
+                    <td colSpan={5} className="py-10 text-center text-xs text-[var(--text-muted)]">
                       No matching attendance records
                     </td>
                   </tr>

@@ -66,16 +66,16 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
 
   return (
     <div className="space-y-5">
-      <section className="dashboard-panel" style={{ borderColor: 'rgba(229, 72, 77, 0.28)' }}>
+      <section className="dashboard-panel" style={{ borderColor: 'rgba(196,43,59,0.28)' }}>
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-[8px] bg-[#e5484d]/12 border border-[#e5484d]/25 flex items-center justify-center text-[#e5484d] shrink-0">
+          <div className="w-9 h-9 rounded-[8px] bg-[var(--negative)]/12 border border-[var(--negative)]/25 flex items-center justify-center text-[var(--negative)] shrink-0">
             <Volume2 size={18} strokeWidth={1.5} />
           </div>
           <div>
-            <h2 className="text-[16px] font-medium text-[#eef0f5]">
+            <h2 className="text-[16px] font-medium text-[var(--text-primary)]">
               Emergency buzzer broadcast (driver &amp; passengers)
             </h2>
-            <p className="text-[13px] text-[#7a8296] mt-0.5">
+            <p className="text-[13px] text-[var(--text-muted)] mt-0.5">
               Triggers an emergency siren and alert banner on both the driver and passenger apps for
               the selected bus. Parents are excluded.
             </p>
@@ -104,7 +104,7 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
             value={customMessage}
             onChange={(e) => setCustomMessage(e.target.value)}
             placeholder="Optional emergency alert message"
-            className="md:col-span-2 h-[36px] px-3 rounded-[8px] bg-[#0b0d14] border border-[rgba(238,240,245,0.1)] text-[13px] text-[#eef0f5] placeholder-[#7a8296] focus:border-[#10b981] outline-none"
+            className="md:col-span-2 h-[36px] px-3 rounded-[8px] bg-[var(--bg-sunken)] border border-[rgba(27,35,48,0.1)] text-[13px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--route)] outline-none"
           />
           <button
             type="button"
@@ -129,9 +129,9 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
       <section className="dashboard-panel">
         <div className="panel-header">
           <div className="panel-title-group">
-            <ShieldAlert size={16} strokeWidth={1.5} className="text-[#e5484d]" />
+            <ShieldAlert size={16} strokeWidth={1.5} className="text-[var(--negative)]" />
             <h2 className="panel-title">
-              Active SOS alerts <span className="font-mono text-[#7a8296] text-[13px] tabular-nums">({activeSosTrips.length})</span>
+              Active SOS alerts <span className="font-mono text-[var(--text-muted)] text-[13px] tabular-nums">({activeSosTrips.length})</span>
             </h2>
           </div>
         </div>
@@ -147,17 +147,17 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
               return (
                 <div
                   key={trip.id}
-                  className="p-4 rounded-[12px] bg-[#161a24] border border-[rgba(229,72,77,0.38)] space-y-3"
+                  className="p-4 rounded-[12px] bg-[var(--bg-subtle)] border border-[rgba(196,43,59,0.38)] space-y-3"
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                      <AlertTriangle size={16} strokeWidth={1.5} className="text-[#e5484d]" />
-                      <span className="font-mono font-medium text-[#eef0f5]">{trip.busId}</span>
+                      <AlertTriangle size={16} strokeWidth={1.5} className="text-[var(--negative)]" />
+                      <span className="font-mono font-medium text-[var(--text-primary)]">{trip.busId}</span>
                       <span className="status-tag status-tag-sos">
                         {formatSosCategoryLabel(trip.sosCategory)}
                       </span>
                     </div>
-                    <span className="text-[12px] text-[#e5a93b]">
+                    <span className="text-[12px] text-[var(--warning)]">
                       Source:{' '}
                       {trip.sosTriggerSource === 'passengers_majority'
                         ? '>50% passengers'
@@ -165,23 +165,23 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="text-[13px] text-[#a3a9b8] space-y-1.5">
+                  <div className="text-[13px] text-[var(--text-secondary)] space-y-1.5">
                     <div className="tabular-nums">
-                      Driver: <strong className="font-medium text-[#eef0f5]">{trip.driverId}</strong>
-                      <span className="mx-2 text-[#7a8296]">·</span>
-                      On board: <strong className="font-medium text-[#eef0f5]">{boardedCount}</strong>
+                      Driver: <strong className="font-medium text-[var(--text-primary)]">{trip.driverId}</strong>
+                      <span className="mx-2 text-[var(--text-muted)]">·</span>
+                      On board: <strong className="font-medium text-[var(--text-primary)]">{boardedCount}</strong>
                     </div>
                     {loc && (
                       <div className="flex items-center gap-2">
-                        <MapPin size={14} strokeWidth={1.5} className="text-[#4cc38a]" />
-                        <span className="font-mono text-[12px] tabular-nums text-[#eef0f5]">
+                        <MapPin size={14} strokeWidth={1.5} className="text-[var(--positive)]" />
+                        <span className="font-mono text-[12px] tabular-nums text-[var(--text-primary)]">
                           {loc.lat.toFixed(5)}, {loc.lng.toFixed(5)}
                         </span>
                         <a
                           href={`https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#10b981] hover:underline"
+                          className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[var(--route)] hover:underline"
                         >
                           <span>Open map</span>
                           <ArrowUpRight size={13} strokeWidth={1.5} />
@@ -189,7 +189,7 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
                       </div>
                     )}
                     {reporters.length > 0 && (
-                      <div className="flex items-center gap-1.5 text-[12px] text-[#e5a93b]">
+                      <div className="flex items-center gap-1.5 text-[12px] text-[var(--warning)]">
                         <Users size={14} strokeWidth={1.5} />
                         <span>
                           Passenger reports (<span className="tabular-nums">{reporters.length}</span>):{' '}
@@ -223,7 +223,7 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
             })}
           </div>
         ) : (
-          <div className="py-8 text-center text-[13px] text-[#7a8296]">
+          <div className="py-8 text-center text-[13px] text-[var(--text-muted)]">
             No active SOS alerts. All fleet units are operating normally.
           </div>
         )}
@@ -232,9 +232,9 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
       <section className="dashboard-panel">
         <div className="panel-header">
           <div className="panel-title-group">
-            <AlertTriangle size={16} strokeWidth={1.5} className="text-[#7a8296]" />
+            <AlertTriangle size={16} strokeWidth={1.5} className="text-[var(--text-muted)]" />
             <h3 className="panel-title">
-              Recent SOS history <span className="font-mono text-[#7a8296] text-[13px] tabular-nums">({historicalSosTrips.length})</span>
+              Recent SOS history <span className="font-mono text-[var(--text-muted)] text-[13px] tabular-nums">({historicalSosTrips.length})</span>
             </h3>
           </div>
         </div>
@@ -259,21 +259,21 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
                       <td>
                         <span className="bus-pill">{t.busId}</span>
                       </td>
-                      <td className="font-medium text-[#eef0f5]">
+                      <td className="font-medium text-[var(--text-primary)]">
                         {formatSosCategoryLabel(t.sosCategory)}
                       </td>
-                      <td className="text-[13px] text-[#a3a9b8]">
+                      <td className="text-[13px] text-[var(--text-secondary)]">
                         {t.sosTriggerSource === 'passengers_majority'
                           ? '>50% passengers'
                           : t.sosTriggerSource || 'Driver'}
                       </td>
-                      <td className="font-mono text-[13px] tabular-nums text-[#a3a9b8]">
+                      <td className="font-mono text-[13px] tabular-nums text-[var(--text-secondary)]">
                         {reps.length}
                       </td>
-                      <td className="text-[12px] text-[#7a8296] tabular-nums">
+                      <td className="text-[12px] text-[var(--text-muted)] tabular-nums">
                         {t.startedAt ? new Date(t.startedAt).toLocaleString() : '—'}
                       </td>
-                      <td className="text-[12px] font-medium text-[#a3a9b8] capitalize">
+                      <td className="text-[12px] font-medium text-[var(--text-secondary)] capitalize">
                         {t.status}
                       </td>
                     </tr>
@@ -281,7 +281,7 @@ export const SosConsoleView: FC<SosConsoleViewProps> = ({
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="text-center py-6 text-[13px] text-[#7a8296]">
+                  <td colSpan={6} className="text-center py-6 text-[13px] text-[var(--text-muted)]">
                     No past SOS incidents logged.
                   </td>
                 </tr>

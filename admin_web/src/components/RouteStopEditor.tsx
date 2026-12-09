@@ -58,11 +58,11 @@ interface RouteStopEditorProps {
 }
 
 function makeNumberedStopIcon(order: number, isStart: boolean, isEnd: boolean) {
-  const bg = isStart ? '#10b981' : isEnd ? '#e5484d' : '#1a1e28';
-  const fg = isStart ? '#06281e' : '#eef0f5';
+  const bg = isStart ? '#f2b705' : isEnd ? '#c42b3b' : '#edeff2';
+  const fg = isStart ? '#1b2330' : '#1b2330';
   return new L.DivIcon({
     className: 'stop-pin-marker',
-    html: `<div style="background:${bg};color:${fg};width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;border:1.5px solid #eef0f5;">${order}</div>`,
+    html: `<div style="background:${bg};color:${fg};width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;border:1.5px solid #1b2330;">${order}</div>`,
     iconSize: [24, 24],
     iconAnchor: [12, 12],
   });
@@ -326,11 +326,11 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
     isOpen && query.length >= 2 && (results.items.length > 0 || statusMessage !== null);
 
   return (
-    <div className="space-y-3 p-4 rounded-xl bg-[#0e1118] border border-[rgba(238,240,245,0.08)]">
+    <div className="space-y-3 p-4 rounded-xl bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.08)]">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Route size={16} strokeWidth={1.5} className="text-[#a3a9b8]" />
-          <span className="text-xs font-medium text-[#eef0f5] tabular-nums">
+          <Route size={16} strokeWidth={1.5} className="text-[var(--text-secondary)]" />
+          <span className="text-xs font-medium text-[var(--text-primary)] tabular-nums">
             Ordered route stops ({stops.length}) — reversed automatically on return trips
           </span>
         </div>
@@ -339,7 +339,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
             type="button"
             disabled={isRouting}
             onClick={() => reindexAndSync(stops, true)}
-            className="text-xs text-[#10b981] hover:underline flex items-center gap-1.5"
+            className="text-xs text-[var(--route)] hover:underline flex items-center gap-1.5"
           >
             {isRouting ? (
               <Loader2 size={13} strokeWidth={1.5} className="animate-spin" />
@@ -362,7 +362,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
             <Search
               size={14}
               strokeWidth={1.5}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8296]"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
             />
             <input
               type="text"
@@ -389,7 +389,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
               }
               autoComplete="off"
               placeholder="Search place or stop"
-              className="w-full h-9 pl-9 pr-3 text-xs bg-[#1a1e28] border border-[rgba(238,240,245,0.1)] rounded-lg text-[#eef0f5]"
+              className="w-full h-9 pl-9 pr-3 text-xs bg-[var(--bg-raised)] border border-[rgba(27,35,48,0.1)] rounded-lg text-[var(--text-primary)]"
             />
           </div>
           <button
@@ -409,13 +409,13 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
 
         {/* Sits above Leaflet's controls, which use z-index values up to 1000 */}
         {showDropdown && (
-          <div className="absolute left-0 right-0 top-full mt-1.5 z-[1100] rounded-lg bg-[#11141c] border border-[rgba(238,240,245,0.14)] shadow-lg max-h-60 overflow-y-auto">
+          <div className="absolute left-0 right-0 top-full mt-1.5 z-[1100] rounded-lg bg-[var(--bg-card)] border border-[rgba(27,35,48,0.14)] shadow-lg max-h-60 overflow-y-auto">
             {results.items.length > 0 && (
               <div
                 id={listboxId}
                 role="listbox"
                 aria-label="Place suggestions"
-                className="divide-y divide-[rgba(238,240,245,0.06)]"
+                className="divide-y divide-[rgba(27,35,48,0.06)]"
               >
                 {results.items.map((s, idx) => (
                   <button
@@ -431,27 +431,27 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
                     // Keep focus in the search box so the list stays open for the click
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleAddStop(s.shortName, s.lat, s.lng)}
-                    className={`w-full text-left px-3 py-2 text-xs hover:bg-[#1a1e28] flex items-center justify-between gap-3 ${
-                      idx === activeIndex ? 'bg-[#1a1e28]' : ''
+                    className={`w-full text-left px-3 py-2 text-xs hover:bg-[var(--bg-raised)] flex items-center justify-between gap-3 ${
+                      idx === activeIndex ? 'bg-[var(--bg-raised)]' : ''
                     }`}
                   >
-                    <span className="text-[#eef0f5] truncate" title={s.displayName}>
+                    <span className="text-[var(--text-primary)] truncate" title={s.displayName}>
                       {s.displayName}
                     </span>
                     <span className="flex items-center gap-2.5 shrink-0">
                       {userLocation && (
-                        <span className="text-[#7a8296] tabular-nums">
+                        <span className="text-[var(--text-muted)] tabular-nums">
                           {formatDistance(userLocation, s)}
                         </span>
                       )}
-                      <span className="text-[#10b981]">Add</span>
+                      <span className="text-[var(--route)]">Add</span>
                     </span>
                   </button>
                 ))}
               </div>
             )}
             {statusMessage && (
-              <div role="status" className="px-3 py-2 text-xs text-[#7a8296]">
+              <div role="status" className="px-3 py-2 text-xs text-[var(--text-muted)]">
                 {statusMessage}
               </div>
             )}
@@ -460,11 +460,11 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
       </div>
 
       {locationStatus !== 'idle' && (
-        <div className="text-xs text-[#7a8296] flex items-center gap-1.5">
+        <div className="text-xs text-[var(--text-muted)] flex items-center gap-1.5">
           <LocateFixed
             size={13}
             strokeWidth={1.5}
-            className={locationStatus === 'ready' ? 'text-[#10b981]' : ''}
+            className={locationStatus === 'ready' ? 'text-[var(--route)]' : ''}
           />
           <span>
             {locationStatus === 'ready'
@@ -478,7 +478,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
         </div>
       )}
 
-      <div className="rounded-lg overflow-hidden border border-[rgba(238,240,245,0.08)] h-56 relative">
+      <div className="rounded-lg overflow-hidden border border-[rgba(27,35,48,0.08)] h-56 relative">
         <MapContainer
           center={initialCenter}
           zoom={13}
@@ -495,7 +495,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
           {displayLine.length >= 2 && (
             <Polyline
               positions={displayLine}
-              pathOptions={{ color: '#10b981', weight: 4, opacity: 0.85 }}
+              pathOptions={{ color: '#2350c2', weight: 4, opacity: 0.85 }}
             />
           )}
 
@@ -517,7 +517,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
             </Marker>
           ))}
         </MapContainer>
-        <div className="absolute bottom-2 left-2 z-[400] bg-[#0b0d14]/90 text-[#a3a9b8] text-xs px-2.5 py-1 rounded-md border border-[rgba(238,240,245,0.12)] pointer-events-none">
+        <div className="absolute bottom-2 left-2 z-[400] bg-[var(--bg-sunken)]/90 text-[var(--text-secondary)] text-xs px-2.5 py-1 rounded-md border border-[rgba(27,35,48,0.12)] pointer-events-none">
           Click anywhere on map to drop stop pin
         </div>
       </div>
@@ -527,25 +527,25 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
           {stops.map((stop, idx) => (
             <div
               key={`${stop.order}-${idx}`}
-              className="flex items-center gap-2 bg-[#161a24] border border-[rgba(238,240,245,0.06)] rounded-lg px-2.5 py-1.5"
+              className="flex items-center gap-2 bg-[var(--bg-subtle)] border border-[rgba(27,35,48,0.06)] rounded-lg px-2.5 py-1.5"
             >
-              <span className="w-5 h-5 rounded-md bg-[#1a1e28] border border-[rgba(238,240,245,0.1)] text-xs font-mono text-[#eef0f5] flex items-center justify-center shrink-0">
+              <span className="w-5 h-5 rounded-md bg-[var(--bg-raised)] border border-[rgba(27,35,48,0.1)] text-xs font-mono text-[var(--text-primary)] flex items-center justify-center shrink-0">
                 {idx + 1}
               </span>
               <input
                 type="text"
                 value={stop.name}
                 onChange={(e) => handleRenameStop(idx, e.target.value)}
-                className="flex-1 bg-transparent text-xs text-[#eef0f5] border-none focus:outline-none"
+                className="flex-1 bg-transparent text-xs text-[var(--text-primary)] border-none focus:outline-none"
               />
-              <span className="text-xs font-mono text-[#7a8296] hidden sm:inline">
+              <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline">
                 {stop.lat.toFixed(3)}, {stop.lng.toFixed(3)}
               </span>
               <button
                 type="button"
                 onClick={() => handleMoveStop(idx, -1)}
                 disabled={idx === 0}
-                className="p-1 text-[#7a8296] hover:text-[#eef0f5]"
+                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title="Move up"
               >
                 <ArrowUp size={13} strokeWidth={1.5} />
@@ -554,7 +554,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
                 type="button"
                 onClick={() => handleMoveStop(idx, 1)}
                 disabled={idx === stops.length - 1}
-                className="p-1 text-[#7a8296] hover:text-[#eef0f5]"
+                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title="Move down"
               >
                 <ArrowDown size={13} strokeWidth={1.5} />
@@ -562,7 +562,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
               <button
                 type="button"
                 onClick={() => handleRemoveStop(idx)}
-                className="p-1 text-[#7a8296] hover:text-[#e5484d]"
+                className="p-1 text-[var(--text-muted)] hover:text-[var(--negative)]"
                 title="Remove stop"
               >
                 <Trash2 size={13} strokeWidth={1.5} />
@@ -571,7 +571,7 @@ export const RouteStopEditor: FC<RouteStopEditorProps> = ({
           ))}
         </div>
       ) : (
-        <div className="text-xs text-[#7a8296] flex items-center gap-2 py-1">
+        <div className="text-xs text-[var(--text-muted)] flex items-center gap-2 py-1">
           <MapPin size={14} strokeWidth={1.5} />
           <span>Search a location or click the map to add ordered stops</span>
         </div>

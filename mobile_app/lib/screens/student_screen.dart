@@ -12,6 +12,7 @@ import '../utils/route_helpers.dart';
 import '../utils/route_progress.dart';
 import '../widgets/live_bus_widgets.dart';
 import '../widgets/change_pin_dialog.dart';
+import '../theme/app_theme.dart';
 
 class StudentScreen extends StatefulWidget {
   final UserSession session;
@@ -122,7 +123,7 @@ class _StudentScreenState extends State<StudentScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF065F46),
+          backgroundColor: AppColors.goInk,
           duration: const Duration(seconds: 6),
           content: Text(
             p.etaMinutes != null
@@ -187,8 +188,8 @@ class _StudentScreenState extends State<StudentScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: res.success
-            ? (res.escalated ? const Color(0xFFDC2626) : const Color(0xFFD97706))
-            : const Color(0xFFEF4444),
+            ? (res.escalated ? AppColors.stop : AppColors.amber)
+            : AppColors.stop,
         duration: const Duration(seconds: 4),
         content: Text(res.message),
       ),
@@ -326,11 +327,11 @@ class _StudentScreenState extends State<StudentScreen>
     if (progress != null) _maybeAlertBusNearby(progress, targetStop);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.page,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        backgroundColor: AppColors.ink,
+        foregroundColor: Colors.white,
         title: Row(
           children: [
             Expanded(
@@ -343,7 +344,7 @@ class _StudentScreenState extends State<StudentScreen>
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: Color(0xFF0F172A),
+                      color: Colors.white,
                     ),
                   ),
                   Text(
@@ -353,7 +354,7 @@ class _StudentScreenState extends State<StudentScreen>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      color: Colors.grey.shade600,
+                      color: AppColors.faint,
                     ),
                   ),
                 ],
@@ -363,17 +364,15 @@ class _StudentScreenState extends State<StudentScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                color: AppColors.inkSoft,
+                borderRadius: BorderRadius.circular(AppTheme.radiusPlate),
               ),
               child: Text(
                 _studentId,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontFamily: 'monospace',
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                                    fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -384,7 +383,7 @@ class _StudentScreenState extends State<StudentScreen>
             tooltip: 'Change PIN',
             icon: const Icon(
               Icons.lock_reset_rounded,
-              color: Color(0xFF64748B),
+              color: AppColors.faint,
               size: 21,
             ),
             onPressed: () => showChangePinDialog(
@@ -396,7 +395,7 @@ class _StudentScreenState extends State<StudentScreen>
             tooltip: 'Logout',
             icon: const Icon(
               Icons.logout_rounded,
-              color: Color(0xFF64748B),
+              color: AppColors.faint,
               size: 20,
             ),
             onPressed: () => Navigator.pop(context),
@@ -411,7 +410,7 @@ class _StudentScreenState extends State<StudentScreen>
                 width: double.infinity,
                 padding:
                     const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
-                color: const Color(0xFFDC2626),
+                color: AppColors.stop,
                 child: Row(
                   children: [
                     const Icon(Icons.notifications_active_rounded,
@@ -430,7 +429,7 @@ class _StudentScreenState extends State<StudentScreen>
                     TextButton(
                       style: TextButton.styleFrom(
                         backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF991B1B),
+                        foregroundColor: AppColors.stopInk,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                       ),
@@ -457,13 +456,13 @@ class _StudentScreenState extends State<StudentScreen>
                     const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
                 decoration: BoxDecoration(
                   color: widget.session.busOverrideActive
-                      ? const Color(0xFFECFDF5)
-                      : const Color(0xFFFEF3C7),
+                      ? AppColors.goWash
+                      : AppColors.signalWash,
                   border: Border(
                     bottom: BorderSide(
                       color: widget.session.busOverrideActive
-                          ? const Color(0xFFA7F3D0)
-                          : const Color(0xFFFDE68A),
+                          ? AppColors.goLine
+                          : AppColors.signalLine,
                     ),
                   ),
                 ),
@@ -475,8 +474,8 @@ class _StudentScreenState extends State<StudentScreen>
                           : Icons.warning_amber_rounded,
                       size: 16,
                       color: widget.session.busOverrideActive
-                          ? const Color(0xFF059669)
-                          : const Color(0xFFB45309),
+                          ? AppColors.goDeep
+                          : AppColors.amberInk,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -488,8 +487,8 @@ class _StudentScreenState extends State<StudentScreen>
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: widget.session.busOverrideActive
-                              ? const Color(0xFF065F46)
-                              : const Color(0xFF92400E),
+                              ? AppColors.goInk
+                              : AppColors.amberInk,
                         ),
                       ),
                     ),
@@ -509,11 +508,11 @@ class _StudentScreenState extends State<StudentScreen>
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.hairline),
                         boxShadow: [
                           BoxShadow(
                             color:
-                                const Color(0xFF0F172A).withValues(alpha: 0.04),
+                                AppColors.ink.withValues(alpha: 0.04),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -556,7 +555,7 @@ class _StudentScreenState extends State<StudentScreen>
                                       Polyline(
                                         points: routePolyline,
                                         strokeWidth: 4.0,
-                                        color: const Color(0xFF10B981)
+                                        color: AppColors.go
                                             .withValues(alpha: progress != null ? 0.35 : 0.8),
                                       ),
                                       // Road still to cover to this passenger's stop
@@ -564,7 +563,7 @@ class _StudentScreenState extends State<StudentScreen>
                                         Polyline(
                                           points: progress.ahead,
                                           strokeWidth: 6.0,
-                                          color: const Color(0xFF059669),
+                                          color: AppColors.goDeep,
                                         ),
                                     ],
                                   ),
@@ -583,7 +582,7 @@ class _StudentScreenState extends State<StudentScreen>
                                               '#${i + 1}: ${routeStops[i].name}',
                                           child: Container(
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF2563EB),
+                                              color: AppColors.route,
                                               shape: BoxShape.circle,
                                               border: Border.all(
                                                 color: Colors.white,
@@ -649,7 +648,7 @@ class _StudentScreenState extends State<StudentScreen>
                                       height: 8,
                                       decoration: BoxDecoration(
                                         color: _busLocation.hasServerFix
-                                            ? const Color(0xFF10B981)
+                                            ? AppColors.go
                                             : Colors.amber.shade600,
                                         shape: BoxShape.circle,
                                       ),
@@ -660,7 +659,7 @@ class _StudentScreenState extends State<StudentScreen>
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
-                                        color: Color(0xFF0F172A),
+                                        color: AppColors.ink,
                                       ),
                                     ),
                                   ],
@@ -681,7 +680,7 @@ class _StudentScreenState extends State<StudentScreen>
                                     color: Colors.white.withValues(alpha: 0.95),
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
-                                        color: const Color(0xFFE2E8F0)),
+                                        color: AppColors.hairline),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Colors.black
@@ -695,7 +694,7 @@ class _StudentScreenState extends State<StudentScreen>
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       const Icon(Icons.location_on_rounded,
-                                          size: 14, color: Color(0xFF10B981)),
+                                          size: 14, color: AppColors.go),
                                       const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
@@ -704,7 +703,7 @@ class _StudentScreenState extends State<StudentScreen>
                                           style: const TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.bold,
-                                            color: Color(0xFF0F172A),
+                                            color: AppColors.ink,
                                           ),
                                         ),
                                       ),
@@ -731,7 +730,7 @@ class _StudentScreenState extends State<StudentScreen>
                                     color: Colors.white.withValues(alpha: 0.95),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                        color: const Color(0xFFE2E8F0)),
+                                        color: AppColors.hairline),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Colors.black
@@ -749,7 +748,7 @@ class _StudentScreenState extends State<StudentScreen>
                                             ? Icons.map_rounded
                                             : Icons.satellite_alt_rounded,
                                         size: 14,
-                                        color: const Color(0xFF0F172A),
+                                        color: AppColors.ink,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -757,7 +756,7 @@ class _StudentScreenState extends State<StudentScreen>
                                         style: const TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0F172A),
+                                          color: AppColors.ink,
                                         ),
                                       ),
                                     ],
@@ -774,11 +773,11 @@ class _StudentScreenState extends State<StudentScreen>
                                 heroTag: 'student_locate_bus',
                                 tooltip: 'Locate Bus',
                                 backgroundColor: _followBus
-                                    ? const Color(0xFF10B981)
+                                    ? AppColors.go
                                     : Colors.white,
                                 foregroundColor: _followBus
                                     ? Colors.white
-                                    : const Color(0xFF0F172A),
+                                    : AppColors.ink,
                                 elevation: 4,
                                 onPressed: _locateBus,
                                 child: const Icon(
@@ -798,7 +797,7 @@ class _StudentScreenState extends State<StudentScreen>
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 12, vertical: 7),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0F172A),
+                                    color: AppColors.ink,
                                     borderRadius: BorderRadius.circular(20),
                                     boxShadow: [
                                       BoxShadow(
@@ -842,11 +841,11 @@ class _StudentScreenState extends State<StudentScreen>
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.hairline),
                         boxShadow: [
                           BoxShadow(
                             color:
-                                const Color(0xFF0F172A).withValues(alpha: 0.04),
+                                AppColors.ink.withValues(alpha: 0.04),
                             blurRadius: 14,
                             offset: const Offset(0, 4),
                           ),
@@ -859,15 +858,15 @@ class _StudentScreenState extends State<StudentScreen>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
+                              color: AppColors.goWash,
                               borderRadius: BorderRadius.circular(12),
                               border:
-                                  Border.all(color: const Color(0xFFA7F3D0)),
+                                  Border.all(color: AppColors.goLine),
                             ),
                             child: const Row(
                               children: [
                                 Icon(Icons.qr_code_scanner_rounded,
-                                    size: 18, color: Color(0xFF059669)),
+                                    size: 18, color: AppColors.goDeep),
                                 SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -875,7 +874,7 @@ class _StudentScreenState extends State<StudentScreen>
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF065F46),
+                                      color: AppColors.goInk,
                                     ),
                                   ),
                                 ),
@@ -897,8 +896,8 @@ class _StudentScreenState extends State<StudentScreen>
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: _canTriggerPassengerSos
-                              ? const Color(0xFFFCA5A5)
-                              : const Color(0xFFE2E8F0),
+                              ? AppColors.stopLine
+                              : AppColors.hairline,
                         ),
                       ),
                       child: Column(
@@ -910,16 +909,16 @@ class _StudentScreenState extends State<StudentScreen>
                               style: OutlinedButton.styleFrom(
                                 side: BorderSide(
                                   color: _canTriggerPassengerSos
-                                      ? const Color(0xFFDC2626)
-                                      : const Color(0xFFCBD5E1),
+                                      ? AppColors.stop
+                                      : AppColors.line,
                                   width: 1.5,
                                 ),
                                 backgroundColor: _canTriggerPassengerSos
-                                    ? const Color(0xFFFEF2F2)
-                                    : const Color(0xFFF8FAFC),
+                                    ? AppColors.stopWash
+                                    : AppColors.page,
                                 foregroundColor: _canTriggerPassengerSos
-                                    ? const Color(0xFFB91C1C)
-                                    : const Color(0xFF94A3B8),
+                                    ? AppColors.stopInk
+                                    : AppColors.faint,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -949,7 +948,7 @@ class _StudentScreenState extends State<StudentScreen>
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF64748B),
+                              color: AppColors.muted,
                             ),
                           ),
                         ],
@@ -986,7 +985,7 @@ class _StudentScreenState extends State<StudentScreen>
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.ink,
                     ),
                   ),
                 ),
@@ -1003,7 +1002,7 @@ class _StudentScreenState extends State<StudentScreen>
           decoration: BoxDecoration(
             color: Colors.black,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: AppColors.hairline),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -1020,7 +1019,7 @@ class _StudentScreenState extends State<StudentScreen>
                     height: 160,
                     decoration: BoxDecoration(
                       border: Border.all(
-                        color: const Color(0xFF10B981),
+                        color: AppColors.go,
                         width: 2.5,
                       ),
                       borderRadius: BorderRadius.circular(16),
@@ -1032,7 +1031,7 @@ class _StudentScreenState extends State<StudentScreen>
                     color: Colors.black54,
                     child: const Center(
                       child:
-                          CircularProgressIndicator(color: Color(0xFF10B981)),
+                          CircularProgressIndicator(color: AppColors.go),
                     ),
                   ),
                 Positioned(
@@ -1063,28 +1062,28 @@ class _StudentScreenState extends State<StudentScreen>
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: AppColors.stopWash,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              border: Border.all(color: AppColors.stopLine),
             ),
             child: Row(
               children: [
                 const Icon(Icons.error_outline_rounded,
-                    color: Color(0xFFDC2626), size: 18),
+                    color: AppColors.stop, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _boardingResult!.message,
                     style: const TextStyle(
                       fontSize: 11,
-                      color: Color(0xFF991B1B),
+                      color: AppColors.stopInk,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close,
-                      size: 14, color: Color(0xFFDC2626)),
+                      size: 14, color: AppColors.stop),
                   onPressed: _resetScanner,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -1107,16 +1106,16 @@ class _StudentScreenState extends State<StudentScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFECFDF5),
+        color: AppColors.goWash,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFA7F3D0)),
+        border: Border.all(color: AppColors.goLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.directions_bus_rounded, color: Color(0xFF059669)),
+              const Icon(Icons.directions_bus_rounded, color: AppColors.goDeep),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1124,7 +1123,7 @@ class _StudentScreenState extends State<StudentScreen>
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF065F46),
+                    color: AppColors.goInk,
                   ),
                 ),
               ),
@@ -1139,7 +1138,7 @@ class _StudentScreenState extends State<StudentScreen>
             height: 44,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
+                backgroundColor: AppColors.ink,
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
@@ -1162,7 +1161,7 @@ class _StudentScreenState extends State<StudentScreen>
           const Text(
             'Getting off before your stop? Scan the bus QR at the door.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: Color(0xFF047857)),
+            style: TextStyle(fontSize: 11, color: AppColors.goDeep),
           ),
         ],
       ),
@@ -1171,14 +1170,14 @@ class _StudentScreenState extends State<StudentScreen>
 
   Widget _buildVerifiedPassCard(BoardingResult result) {
     final bool gotOff = result.action == 'alighted';
-    final Color accent = gotOff ? const Color(0xFF2563EB) : const Color(0xFF10B981);
+    final Color accent = gotOff ? AppColors.route : AppColors.go;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: gotOff ? const Color(0xFFEFF6FF) : const Color(0xFFECFDF5),
+        color: gotOff ? AppColors.routeWash : AppColors.goWash,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: gotOff ? const Color(0xFFBFDBFE) : const Color(0xFFA7F3D0),
+          color: gotOff ? AppColors.routeLine : AppColors.goLine,
         ),
       ),
       child: Column(
@@ -1199,7 +1198,7 @@ class _StudentScreenState extends State<StudentScreen>
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w900,
-              color: gotOff ? const Color(0xFF1E40AF) : const Color(0xFF065F46),
+              color: gotOff ? AppColors.routeInk : AppColors.goInk,
               letterSpacing: 0.8,
             ),
           ),
@@ -1209,14 +1208,14 @@ class _StudentScreenState extends State<StudentScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11,
-              color: gotOff ? const Color(0xFF1D4ED8) : const Color(0xFF047857),
+              color: gotOff ? AppColors.route : AppColors.goDeep,
             ),
           ),
           if (result.overCapacity) ...[
             const SizedBox(height: 6),
             const Text(
               'This bus is over its seat capacity.',
-              style: TextStyle(fontSize: 11, color: Color(0xFFB45309)),
+              style: TextStyle(fontSize: 11, color: AppColors.amberInk),
             ),
           ],
           const Divider(height: 20),
@@ -1242,7 +1241,7 @@ class _StudentScreenState extends State<StudentScreen>
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: accent),
                 foregroundColor:
-                    gotOff ? const Color(0xFF1E40AF) : const Color(0xFF065F46),
+                    gotOff ? AppColors.routeInk : AppColors.goInk,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -1265,7 +1264,7 @@ class _StudentScreenState extends State<StudentScreen>
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11, color: AppColors.muted),
         ),
         Flexible(
           child: Text(
@@ -1274,7 +1273,7 @@ class _StudentScreenState extends State<StudentScreen>
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
+              color: AppColors.ink,
             ),
           ),
         ),

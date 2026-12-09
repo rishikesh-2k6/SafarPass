@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../utils/route_helpers.dart';
 import '../utils/route_progress.dart';
+import '../theme/app_theme.dart';
 
 /// Bus marker with a pointer that turns with the bus's direction of travel.
 class BusHeadingMarker extends StatelessWidget {
@@ -22,7 +23,7 @@ class BusHeadingMarker extends StatelessWidget {
             height: 56,
             child: Align(
               alignment: Alignment.topCenter,
-              child: Icon(Icons.navigation_rounded, size: 18, color: Color(0xFF065F46)),
+              child: Icon(Icons.navigation_rounded, size: 18, color: AppColors.ink),
             ),
           ),
         ),
@@ -30,18 +31,14 @@ class BusHeadingMarker extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: const Color(0xFF10B981),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                blurRadius: 8,
-                spreadRadius: 2,
-              ),
+            color: AppColors.signal,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.ink, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: AppColors.ink, offset: Offset(0, 3)),
             ],
           ),
-          child: const Icon(Icons.directions_bus_rounded, color: Colors.white, size: 22),
+          child: const Icon(Icons.directions_bus_rounded, color: AppColors.ink, size: 22),
         ),
       ],
     );
@@ -98,14 +95,14 @@ class ArrivalCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.schedule_rounded, size: 18, color: Color(0xFF059669)),
+              const Icon(Icons.schedule_rounded, size: 18, color: AppColors.goDeep),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -113,7 +110,7 @@ class ArrivalCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.ink,
                   ),
                 ),
               ),
@@ -123,7 +120,7 @@ class ArrivalCard extends StatelessWidget {
             const SizedBox(height: 2),
             Padding(
               padding: const EdgeInsets.only(left: 26),
-              child: Text(detail, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              child: Text(detail, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
             ),
           ],
           if (progress.nextStop != null && target != null && !progress.targetPassed) ...[
@@ -132,7 +129,7 @@ class ArrivalCard extends StatelessWidget {
               padding: const EdgeInsets.only(left: 26),
               child: Text(
                 'Next stop: ${progress.nextStop!.name}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ),
           ],
@@ -144,7 +141,7 @@ class ArrivalCard extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 itemCount: stops.length,
                 separatorBuilder: (_, _) => const Center(
-                  child: Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFCBD5E1)),
+                  child: Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.line),
                 ),
                 itemBuilder: (_, i) => _stopChip(i),
               ),
@@ -161,20 +158,20 @@ class ArrivalCard extends StatelessWidget {
     final bool isNext = i == progress.nextStopIndex;
     final bool isTarget = target != null && s.name == target!.name;
     final Color bg = isTarget
-        ? const Color(0xFF2563EB)
+        ? AppColors.route
         : isNext
-            ? const Color(0xFF10B981)
+            ? AppColors.go
             : passed
-                ? const Color(0xFFF1F5F9)
-                : const Color(0xFFF8FAFC);
-    final Color fg = isTarget || isNext ? Colors.white : (passed ? const Color(0xFF94A3B8) : const Color(0xFF334155));
+                ? AppColors.sunken
+                : AppColors.page;
+    final Color fg = isTarget || isNext ? Colors.white : (passed ? AppColors.faint : AppColors.inkSoft);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: isTarget || isNext ? bg : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isTarget || isNext ? bg : AppColors.hairline),
       ),
       child: Text(
         s.name,
