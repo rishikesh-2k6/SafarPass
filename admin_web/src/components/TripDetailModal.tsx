@@ -179,6 +179,9 @@ export const TripDetailModal: FC<TripDetailModalProps> = ({
             >
               {trip.status === 'sos' ? 'SOS active' : isLive ? 'Live' : 'Completed'}
             </span>
+            {trip.endReason === 'breakdown' && (
+              <span className="status-tag status-tag-sos">Ended: breakdown</span>
+            )}
           </div>
           <button type="button" className="modal-close-btn" onClick={onClose} title="Close">
             <X size={16} strokeWidth={1.5} />

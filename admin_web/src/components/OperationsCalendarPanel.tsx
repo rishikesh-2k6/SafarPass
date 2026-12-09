@@ -298,6 +298,9 @@ export const OperationsCalendarPanel: FC<OperationsCalendarPanelProps> = ({
                         <span className="font-medium text-[#eef0f5]">
                           <span className="font-mono">{t.busId}</span> • Trip {idx + 1} (
                           {t.tripDirection === 'to_home' ? 'To home' : 'To campus'})
+                          {t.endReason === 'breakdown' && (
+                            <span className="ml-2 text-[#e5484d]">Breakdown</span>
+                          )}
                         </span>
                         <span className="font-mono tabular-nums text-[#4cc38a]">
                           {tripLogs.length} boarded

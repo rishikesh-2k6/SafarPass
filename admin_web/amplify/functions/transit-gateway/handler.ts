@@ -783,6 +783,10 @@ async function handleDriverTripAction(
     };
   }
 
+  if (action === 'roster') {
+    return driverRoster(client, busId, String(args.tripId ?? '').trim() || null);
+  }
+
   const tripId = String(args.tripId ?? '').trim();
   if (!tripId) {
     return { success: false, message: 'tripId is required.' };
@@ -791,6 +795,18 @@ async function handleDriverTripAction(
   const { data: trip } = await client.models.Trip.get({ id: tripId });
   if (!trip || trip.busId !== busId) {
     return { success: false, message: 'Trip not found for assigned bus.' };
+  }
+
+  if (action === 'mark_on' || action === 'mark_off') {
+    if (!isOpenTrip(trip)) {
+      return { success: false, message: 'This trip has already ended.' };
+    }
+    return driverMarkPassenger(client, {
+      busId,
+      tripId,
+      studentLoginId: String(args.studentLoginId ?? '').trim(),
+      on: action === 'mark_on',
+    });
   }
 
   if (action === 'location') {
@@ -928,10 +944,12 @@ async function handleDriverTripAction(
 
   if (action === 'end') {
     const endedAt = new Date().toISOString();
+    const endReason = args.endReason === 'breakdown' ? 'breakdown' : null;
     await client.models.Trip.update({
       id: tripId,
       status: 'completed',
       endedAt,
+      endReason,
     });
     const { data: existingLoc } = await client.models.BusLocation.get({ busId });
     if (existingLoc && existingLoc.tripId === tripId) {
@@ -939,7 +957,12 @@ async function handleDriverTripAction(
       // should scan off, so a missing scan is flagged for follow-up.
       const rides = await listLogsForTrip(client, tripId);
       const { data: endBus } = await client.models.Bus.get({ busId });
-      const method = trip.tripDirection === 'to_home' ? 'missed_scan' : 'trip_end';
+      // Breakdown: everyone leaves here and boards the replacement bus, so it is not a missed scan
+      const method = endReason
+        ? 'breakdown'
+        : trip.tripDirection === 'to_home'
+        ? 'missed_scan'
+        : 'trip_end';
       await Promise.all(
         rides
           .filter((r) => !r.alightedAt)
@@ -971,6 +994,134 @@ async function handleDriverTripAction(
   }
 
   return { success: false, message: 'Unsupported trip action.' };
+}
+
+async function findStudentByLoginId(client: DataClient, loginId: string) {
+  const { data } = await client.models.UserProfile.listUserProfileByLoginId({ loginId });
+  return (data ?? []).find((u) => u.role === 'student') ?? null;
+}
+
+type RosterEntry = {
+  loginId: string;
+  fullName: string;
+  pickupStop: string | null;
+  dropStop: string | null;
+  status: 'waiting' | 'on_board' | 'got_off';
+  isGuest: boolean;
+  boardedAt: string | null;
+  boardStopName: string | null;
+  alightedAt: string | null;
+  alightStopName: string | null;
+  alightMethod: string | null;
+};
+
+/** Passengers assigned to the bus, plus guests riding this trip, with their status. */
+async function driverRoster(client: DataClient, busId: string, tripId: string | null) {
+  const assigned = (
+    await listAll((nextToken) =>
+      client.models.UserProfile.list({
+        filter: { assignedBusId: { eq: busId } },
+        limit: 1000,
+        nextToken,
+      }),
+    )
+  ).filter((u) => u.role === 'student');
+  const rides = tripId ? await listLogsForTrip(client, tripId) : [];
+  const latest = new Map<string, RideRecord>();
+  for (const r of [...rides].sort((a, b) => (a.scannedAt ?? '').localeCompare(b.scannedAt ?? ''))) {
+    latest.set(r.studentId, r);
+  }
+  const stopName = (raw?: string | null) => {
+    try {
+      return raw ? (JSON.parse(raw) as { name?: string }).name ?? null : null;
+    } catch {
+      return null;
+    }
+  };
+  const entry = (
+    loginId: string,
+    fullName: string,
+    ride: RideRecord | undefined,
+    profile?: { pickupStopJson?: string | null; dropStopJson?: string | null },
+  ): RosterEntry => ({
+    loginId,
+    fullName,
+    pickupStop: stopName(profile?.pickupStopJson),
+    dropStop: stopName(profile?.dropStopJson),
+    status: !ride ? 'waiting' : ride.alightedAt ? 'got_off' : 'on_board',
+    isGuest: Boolean(ride?.isGuest),
+    boardedAt: ride?.scannedAt ?? null,
+    boardStopName: ride?.boardStopName ?? null,
+    alightedAt: ride?.alightedAt ?? null,
+    alightStopName: ride?.alightStopName ?? null,
+    alightMethod: ride?.alightMethod ?? null,
+  });
+
+  const assignedIds = new Set(assigned.map((u) => u.loginId));
+  const passengers = [
+    ...assigned.map((u) => entry(u.loginId, u.fullName, latest.get(u.loginId), u)),
+    ...[...latest.values()]
+      .filter((r) => !assignedIds.has(r.studentId))
+      .map((r) => entry(r.studentId, r.studentName, r)),
+  ].sort((a, b) => a.fullName.localeCompare(b.fullName));
+
+  return { success: true, tripId, passengers };
+}
+
+/** Driver marks a passenger on or off (dead phone, no data, or forgot to scan). */
+async function driverMarkPassenger(
+  client: DataClient,
+  p: { busId: string; tripId: string; studentLoginId: string; on: boolean },
+) {
+  const student = p.studentLoginId ? await findStudentByLoginId(client, p.studentLoginId) : null;
+  if (!student) return { success: false, message: 'Passenger not found.' };
+
+  const [{ data: bus }, { data: loc }, myRides] = await Promise.all([
+    client.models.Bus.get({ busId: p.busId }),
+    client.models.BusLocation.get({ busId: p.busId }),
+    listLogsForStudent(client, student.loginId),
+  ]);
+  if (!bus) return { success: false, message: 'Bus not registered in fleet.' };
+  const lat = loc?.tripId === p.tripId ? loc.lat : null;
+  const lng = loc?.tripId === p.tripId ? loc.lng : null;
+  const nowIso = new Date().toISOString();
+  const openHere = myRides.find((r) => r.tripId === p.tripId && !r.alightedAt);
+
+  if (!p.on) {
+    if (!openHere) return { success: false, message: `${student.fullName} is not on board.` };
+    const stopName = lat !== null && lng !== null ? nearestStopName(bus.stopsJson, lat, lng) : null;
+    if (await closeRide(client, openHere.id, { at: nowIso, lat, lng, stopName, method: 'driver' })) {
+      await adjustBusCounts(client, p.busId, p.tripId, { onBoard: -1 });
+    }
+    return {
+      success: true,
+      message: `${student.fullName} marked off${stopName ? ` at ${stopName}` : ''}.`,
+    };
+  }
+
+  if (openHere) return { success: false, message: `${student.fullName} is already on board.` };
+  const feeCheck = isFeeCurrentlyValid(student, bus);
+  if (!feeCheck.canBoard) {
+    return { success: false, message: `${student.fullName}'s transit fee is pending or expired.` };
+  }
+  const boarding = await boardRide(client, {
+    student,
+    bus,
+    tripId: p.tripId,
+    lat,
+    lng,
+    nowIso,
+    boardMethod: 'driver',
+    unpaidOverride: !feeCheck.isPermanentValid && feeCheck.isBusOverrideActive,
+    myRides,
+  });
+  if (!boarding.ok) return { success: false, message: boarding.message };
+  return {
+    success: true,
+    message: `${student.fullName} marked on board${boarding.isGuest ? ' (guest)' : ''}.`,
+    onBoardCount: boarding.onBoard,
+    overCapacity: boarding.onBoard > boarding.capacity,
+  };
 }
 
 async function handleVerifyStudentBoarding(
@@ -1117,64 +1268,19 @@ async function handleVerifyStudentBoarding(
     };
   }
 
-  // Still marked on another bus: close that ride here (a transfer), or as ended if its trip is over
-  for (const other of openRides) {
-    const { data: otherTrip } = await client.models.Trip.get({ id: other.tripId });
-    if (isOpenTrip(otherTrip)) {
-      const { data: otherBus } = await client.models.Bus.get({ busId: other.busId });
-      if (
-        await closeRide(client, other.id, {
-          at: nowIso,
-          lat: scanLat,
-          lng: scanLng,
-          stopName: nearestStopName(otherBus?.stopsJson, scanLat, scanLng),
-          method: 'transfer',
-        })
-      ) {
-        await adjustBusCounts(client, other.busId, other.tripId, { onBoard: -1 });
-      }
-    } else {
-      await closeRide(client, other.id, {
-        at: otherTrip?.endedAt ?? nowIso,
-        lat: null,
-        lng: null,
-        stopName: null,
-        method: 'trip_end',
-      });
-    }
-  }
-
-  const isGuest = Boolean(student.assignedBusId) && student.assignedBusId !== qrBusId;
-  const seq = myRides.filter((r) => r.tripId === qrTripId).length + 1;
-  const { data: createdRide, errors: rideErrors } = await client.models.AttendanceLog.create({
-    id: rideId(qrTripId, student.loginId, seq),
+  const boarding = await boardRide(client, {
+    student,
+    bus,
     tripId: qrTripId,
-    busId: qrBusId,
-    studentId: student.loginId,
-    studentName: student.fullName,
-    scanLat,
-    scanLng,
-    scannedAt: nowIso,
-    boardStopName: stopHere,
+    lat: scanLat,
+    lng: scanLng,
+    nowIso,
+    boardMethod: 'scan',
     unpaidOverride: !feeCheck.isPermanentValid && feeCheck.isBusOverrideActive,
-    markedByAdmin: false,
-    isGuest,
-    assignedBusId: student.assignedBusId ?? null,
+    myRides,
   });
-  if (isConflictError(rideErrors)) {
-    // A simultaneous scan for the same ride already created it
-    return { success: false, message: `Duplicate Boarding: Already boarded for Trip ${qrTripId}.` };
-  }
-  if (rideErrors?.length || !createdRide) {
-    return {
-      success: false,
-      message: `Failed to record boarding: ${rideErrors?.[0]?.message ?? 'Database error.'}`,
-    };
-  }
-
-  const loc = await adjustBusCounts(client, qrBusId, qrTripId, { onBoard: 1, boarded: 1 });
-  const onBoard = loc?.onBoardCount ?? (busLoc.onBoardCount ?? 0) + 1;
-  const capacity = bus.capacity ?? 45;
+  if (!boarding.ok) return { success: false, message: boarding.message };
+  const { isGuest, onBoard, capacity } = boarding;
 
   return {
     success: true,
@@ -1223,6 +1329,95 @@ async function closeRide(client: DataClient, rideRecordId: string, close: RideCl
 }
 
 type RideRecord = Schema['AttendanceLog']['type'];
+
+type BoardOutcome =
+  | { ok: true; isGuest: boolean; stopName: string | null; onBoard: number; capacity: number }
+  | { ok: false; message: string };
+
+/**
+ * Starts a ride on a trip: closes any ride still open on another bus (as a transfer, or as
+ * ended if that trip is over), creates the ride once, and updates the bus counters.
+ * Used by QR scans and by the driver's manual "Mark on board".
+ */
+async function boardRide(
+  client: DataClient,
+  p: {
+    student: Schema['UserProfile']['type'];
+    bus: Schema['Bus']['type'];
+    tripId: string;
+    lat: number | null;
+    lng: number | null;
+    nowIso: string;
+    boardMethod: 'scan' | 'driver';
+    unpaidOverride: boolean;
+    myRides: RideRecord[];
+  },
+): Promise<BoardOutcome> {
+  const { student, bus, tripId, lat, lng, nowIso } = p;
+  const stopName = lat !== null && lng !== null ? nearestStopName(bus.stopsJson, lat, lng) : null;
+
+  for (const other of p.myRides.filter((r) => !r.alightedAt && r.tripId !== tripId)) {
+    const { data: otherTrip } = await client.models.Trip.get({ id: other.tripId });
+    if (isOpenTrip(otherTrip)) {
+      const { data: otherBus } = await client.models.Bus.get({ busId: other.busId });
+      if (
+        await closeRide(client, other.id, {
+          at: nowIso,
+          lat,
+          lng,
+          stopName:
+            lat !== null && lng !== null ? nearestStopName(otherBus?.stopsJson, lat, lng) : null,
+          method: 'transfer',
+        })
+      ) {
+        await adjustBusCounts(client, other.busId, other.tripId, { onBoard: -1 });
+      }
+    } else {
+      await closeRide(client, other.id, {
+        at: otherTrip?.endedAt ?? nowIso,
+        lat: null,
+        lng: null,
+        stopName: null,
+        method: 'trip_end',
+      });
+    }
+  }
+
+  const isGuest = Boolean(student.assignedBusId) && student.assignedBusId !== bus.busId;
+  const seq = p.myRides.filter((r) => r.tripId === tripId).length + 1;
+  const { data: created, errors } = await client.models.AttendanceLog.create({
+    id: rideId(tripId, student.loginId, seq),
+    tripId,
+    busId: bus.busId,
+    studentId: student.loginId,
+    studentName: student.fullName,
+    scanLat: lat,
+    scanLng: lng,
+    scannedAt: nowIso,
+    boardStopName: stopName,
+    boardMethod: p.boardMethod,
+    unpaidOverride: p.unpaidOverride,
+    markedByAdmin: false,
+    isGuest,
+    assignedBusId: student.assignedBusId ?? null,
+  });
+  if (isConflictError(errors)) {
+    // A simultaneous request already created this ride
+    return { ok: false, message: `Duplicate Boarding: Already boarded for Trip ${tripId}.` };
+  }
+  if (errors?.length || !created) {
+    return { ok: false, message: `Failed to record boarding: ${errors?.[0]?.message ?? 'Database error.'}` };
+  }
+
+  const loc = await adjustBusCounts(client, bus.busId, tripId, { onBoard: 1, boarded: 1 });
+  return {
+    ok: true,
+    isGuest,
+    stopName,
+    onBoard: loc?.onBoardCount ?? 0,
+    capacity: bus.capacity ?? 45,
+  };
+}
 
 function rideSummary(r: RideRecord, trip?: { tripDirection?: string | null; status?: string | null } | null) {
   return {

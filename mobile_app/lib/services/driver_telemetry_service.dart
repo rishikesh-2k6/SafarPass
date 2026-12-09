@@ -9,6 +9,42 @@ import 'package:geolocator/geolocator.dart';
 import '../models/user_session.dart';
 import 'auth_session_service.dart';
 
+/// One passenger in the driver's list for the current trip.
+class RosterPassenger {
+  final String loginId;
+  final String fullName;
+  final String? pickupStop;
+  final String? dropStop;
+
+  /// waiting | on_board | got_off
+  final String status;
+  final bool isGuest;
+  final String? boardStopName;
+  final String? alightStopName;
+
+  const RosterPassenger({
+    required this.loginId,
+    required this.fullName,
+    required this.status,
+    this.pickupStop,
+    this.dropStop,
+    this.isGuest = false,
+    this.boardStopName,
+    this.alightStopName,
+  });
+
+  factory RosterPassenger.fromJson(Map<String, dynamic> m) => RosterPassenger(
+        loginId: m['loginId'] as String? ?? '',
+        fullName: m['fullName'] as String? ?? 'Passenger',
+        status: m['status'] as String? ?? 'waiting',
+        pickupStop: m['pickupStop'] as String?,
+        dropStop: m['dropStop'] as String?,
+        isGuest: m['isGuest'] == true,
+        boardStopName: m['boardStopName'] as String?,
+        alightStopName: m['alightStopName'] as String?,
+      );
+}
+
 class DriverTelemetryService {
   final UserSession session;
 
@@ -131,6 +167,8 @@ class DriverTelemetryService {
     String? destination,
     String? tripDirection,
     String? sosCategory,
+    String? studentLoginId,
+    String? endReason,
   }) async {
     const String mutation = r'''
       mutation DriverTripAction(
@@ -144,6 +182,8 @@ class DriverTelemetryService {
         $destination: String
         $tripDirection: String
         $sosCategory: String
+        $studentLoginId: String
+        $endReason: String
       ) {
         driverTripAction(
           sessionToken: $sessionToken
@@ -156,6 +196,8 @@ class DriverTelemetryService {
           destination: $destination
           tripDirection: $tripDirection
           sosCategory: $sosCategory
+          studentLoginId: $studentLoginId
+          endReason: $endReason
         )
       }
     ''';
@@ -173,6 +215,8 @@ class DriverTelemetryService {
         'destination': ?destination,
         'tripDirection': ?tripDirection,
         'sosCategory': ?sosCategory,
+        'studentLoginId': ?studentLoginId,
+        'endReason': ?endReason,
       },
       authorizationMode: APIAuthorizationType.apiKey,
     );
@@ -569,30 +613,58 @@ class DriverTelemetryService {
     _subscription = null;
   }
 
-  Future<void> endTrip() async {
-    _stopLocalTimers();
-    if (!_isDisposed) {
-      gpsStatus.value = 'Trip Concluded';
+  /// Assigned passengers plus guests, with their status on the current trip.
+  Future<List<RosterPassenger>> fetchRoster() async {
+    final Map<String, dynamic>? res = await _invokeDriverTripAction(
+      action: 'roster',
+      tripId: activeTripId,
+    );
+    if (res == null || res['success'] != true) {
+      throw res?['message'] as String? ?? 'Could not load passengers.';
     }
+    final List<dynamic> raw = res['passengers'] as List<dynamic>? ?? [];
+    return raw
+        .whereType<Map>()
+        .map((m) => RosterPassenger.fromJson(Map<String, dynamic>.from(m)))
+        .toList();
+  }
 
+  /// Marks a passenger on or off the bus; returns the server's message.
+  Future<String> markPassenger(String loginId, {required bool on}) async {
+    if (activeTripId == null) throw 'Start the trip first.';
+    final Map<String, dynamic>? res = await _invokeDriverTripAction(
+      action: on ? 'mark_on' : 'mark_off',
+      tripId: activeTripId,
+      studentLoginId: loginId,
+    );
+    final String message = res?['message'] as String? ?? 'No response from server.';
+    if (res?['success'] != true) throw message;
+    return message;
+  }
+
+  /// Ends the trip on the server first, so a failed request keeps the trip running.
+  Future<void> endTrip({bool breakdown = false}) async {
     DateTime resolvedEnd = DateTime.now();
     if (activeTripId != null) {
-      try {
-        final Map<String, dynamic>? res = await _invokeDriverTripAction(
-          action: 'end',
-          tripId: activeTripId,
-        );
-        final String? serverEndStr = res?['endedAt'] as String?;
-        if (serverEndStr != null) {
-          resolvedEnd =
-              DateTime.tryParse(serverEndStr)?.toLocal() ?? resolvedEnd;
-        }
-      } catch (e) {
-        safePrint('Error completing trip: $e');
+      final Map<String, dynamic>? res = await _invokeDriverTripAction(
+        action: 'end',
+        tripId: activeTripId,
+        endReason: breakdown ? 'breakdown' : null,
+      );
+      if (res == null || res['success'] != true) {
+        throw res?['message'] as String? ?? 'Server did not confirm the trip ended.';
+      }
+      final String? serverEndStr = res['endedAt'] as String?;
+      if (serverEndStr != null) {
+        resolvedEnd = DateTime.tryParse(serverEndStr)?.toLocal() ?? resolvedEnd;
       }
       activeTripId = null;
     }
 
+    _stopLocalTimers();
+    if (!_isDisposed) {
+      gpsStatus.value = 'Trip Concluded';
+    }
     if (tripStartedAt != null) {
       lastTripStartedAt = tripStartedAt;
       lastTripEndedAt = resolvedEnd;

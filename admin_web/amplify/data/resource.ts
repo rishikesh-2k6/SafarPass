@@ -70,6 +70,8 @@ const schema = a
         buzzerTriggeredAt: a.datetime(),
         startedAt: a.datetime(),
         endedAt: a.datetime(),
+        // 'breakdown' when the driver ended the trip because the bus broke down
+        endReason: a.string(),
       })
       .secondaryIndexes((index) => [index('busId')])
       .authorization((allow) => [
@@ -122,6 +124,8 @@ const schema = a
         markedByAdmin: a.boolean().default(false),
         // One record per ride: boarding (scan*) and getting off (alight*)
         boardStopName: a.string(),
+        // scan | driver | admin
+        boardMethod: a.string(),
         alightedAt: a.datetime(),
         alightLat: a.float(),
         alightLng: a.float(),
@@ -160,6 +164,9 @@ const schema = a
         destination: a.string(),
         tripDirection: a.string(),
         sosCategory: a.string(),
+        // Driver passenger list: mark_on / mark_off target, and end reason
+        studentLoginId: a.string(),
+        endReason: a.string(),
       })
       .returns(a.json())
       .authorization((allow) => [allow.publicApiKey()])

@@ -1,3 +1,4 @@
+import '../widgets/passenger_roster_sheet.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -289,38 +290,94 @@ class _DriverScreenState extends State<DriverScreen> {
   }
 
   Future<void> _handleEndTrip() async {
-    final bool? confirm = await showDialog<bool>(
+    // Show who is still on board, so the driver can get them scanned off first
+    List<RosterPassenger> stillOnBoard = [];
+    try {
+      stillOnBoard = (await _telemetryService.fetchRoster())
+          .where((p) => p.status == 'on_board')
+          .toList();
+    } catch (_) {
+      // List unavailable offline; ending still works
+    }
+    if (!mounted) return;
+    final bool homeTrip = _telemetryService.tripDirection == 'to_home';
+
+    final String? choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('End Trip?'),
-        content: const Text(
-          'Are you sure you want to conclude the current bus trip? This will stop GPS telemetry and QR generation.',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (stillOnBoard.isEmpty)
+                const Text('Everyone has got off. GPS and the QR code will stop.')
+              else ...[
+                Text(
+                  '${stillOnBoard.length} still on board:',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                for (final p in stillOnBoard.take(8))
+                  Text('• ${p.fullName}', style: const TextStyle(fontSize: 13)),
+                if (stillOnBoard.length > 8)
+                  Text('• and ${stillOnBoard.length - 8} more',
+                      style: const TextStyle(fontSize: 13)),
+                const SizedBox(height: 10),
+                Text(
+                  homeTrip
+                      ? 'If you end now they are dropped here and flagged "Missed scan-off".'
+                      : 'If you end now they are dropped here, at the end of the trip.',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)),
+                ),
+              ],
+              const SizedBox(height: 10),
+              const Text(
+                'Bus broken down? Use "Breakdown": passengers are dropped here and board the replacement bus.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
+          ),
+          if (stillOnBoard.isNotEmpty)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'review'),
+              child: const Text('Review passengers'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'breakdown'),
+            child: const Text('Breakdown'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFEF4444),
               foregroundColor: Colors.white,
             ),
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () => Navigator.pop(ctx, 'end'),
             child: const Text('End Trip'),
           ),
         ],
       ),
     );
 
-    if (confirm != true) return;
+    if (!mounted || choice == null) return;
+    if (choice == 'review') {
+      await PassengerRosterSheet.show(context, _telemetryService);
+      return;
+    }
 
     setState(() {
       _isLoading = true;
     });
 
     try {
-      await _telemetryService.endTrip();
+      await _telemetryService.endTrip(breakdown: choice == 'breakdown');
       if (mounted) {
         setState(() {
           _isTripActive = false;
@@ -376,7 +433,17 @@ class _DriverScreenState extends State<DriverScreen> {
         ),
       );
       if (confirm != true) return;
-      await _telemetryService.endTrip();
+      try {
+        await _telemetryService.endTrip();
+      } catch (e) {
+        // Stay signed in so the trip is not left running unseen
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not end the trip: $e')),
+          );
+        }
+        return;
+      }
     }
     if (mounted) {
       Navigator.pop(context);
@@ -1103,6 +1170,30 @@ class _DriverScreenState extends State<DriverScreen> {
             ),
           ),
           const SizedBox(height: 18),
+
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF0F172A), width: 1.2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.groups_rounded, color: Color(0xFF0F172A)),
+              label: Text(
+                'PASSENGERS ($_boardedCount ON BOARD)',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              onPressed: () => PassengerRosterSheet.show(context, _telemetryService),
+            ),
+          ),
+          const SizedBox(height: 12),
 
           // Bottom Action Row
           Row(
