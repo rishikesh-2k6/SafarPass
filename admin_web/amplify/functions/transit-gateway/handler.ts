@@ -1258,6 +1258,26 @@ async function handleVerifyStudentBoarding(
     };
   }
 
+  // A confirmed "get off" never boards: a repeated confirmation (double tap or network retry)
+  // arrives after the first one already ended the ride
+  if (args.confirmAlight === true) {
+    const lastHere = myRides
+      .filter((r) => r.tripId === qrTripId && r.alightedAt)
+      .sort((x, y) => (y.alightedAt ?? '').localeCompare(x.alightedAt ?? ''))[0];
+    return {
+      success: true,
+      action: 'alighted',
+      message: 'Drop-off already recorded.',
+      tripId: qrTripId,
+      busId: qrBusId,
+      studentId: student.loginId,
+      studentName: student.fullName,
+      boardedAt: lastHere?.scannedAt ?? null,
+      alightedAt: lastHere?.alightedAt ?? nowIso,
+      stopName: lastHere?.alightStopName ?? stopHere,
+    };
+  }
+
   // Boarding: fee rules apply only when getting on
   const feeCheck = isFeeCurrentlyValid(student, bus);
   if (!feeCheck.canBoard) {
