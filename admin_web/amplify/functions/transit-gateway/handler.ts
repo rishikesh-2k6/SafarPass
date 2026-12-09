@@ -33,8 +33,13 @@ const MIN_PATH_STEP_METERS = 15;
 const MAX_PATH_STEP_METERS = 5000;
 const MAX_PATH_POINTS = 3000;
 
-let clientPromise: Promise<ReturnType<typeof generateClient<Schema>>> | null = null;
+type DataClient = ReturnType<typeof generateClient<Schema>>;
+type ModelName = 'Trip' | 'BusLocation' | 'AttendanceLog' | 'UserProfile' | 'Bus';
+
+let clientPromise: Promise<DataClient> | null = null;
 let cachedSigningKey: string | null = null;
+// Field lists per model, from the deployed schema, used to build full selection sets
+let modelFields: Record<string, string[]> = {};
 
 async function getClient() {
   if (!clientPromise) {
@@ -43,11 +48,197 @@ async function getClient() {
       const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(
         process.env as unknown as EnvArg,
       );
+      setModelIntrospection(
+        (resourceConfig as { API?: { GraphQL?: { modelIntrospection?: unknown } } }).API?.GraphQL
+          ?.modelIntrospection,
+      );
       Amplify.configure(resourceConfig, libraryOptions);
       return generateClient<Schema>();
     })();
   }
   return clientPromise;
+}
+
+export function setModelIntrospection(introspection: unknown) {
+  const models =
+    (introspection as {
+      models?: Record<string, { fields?: Record<string, { name: string; type: unknown }> }>;
+    })?.models ?? {};
+  modelFields = Object.fromEntries(
+    Object.entries(models).map(([name, model]) => [
+      name,
+      // Scalar fields only; relations are objects
+      Object.values(model.fields ?? {})
+        .filter((f) => typeof f.type === 'string')
+        .map((f) => f.name),
+    ]),
+  );
+}
+
+const MAX_CONDITIONAL_ATTEMPTS = 30;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+type CondResult<T> = { ok: true; data: T } | { ok: false; conflict: boolean; message: string };
+
+function toCondResult<T>(errors: Array<{ message?: string; errorType?: string }>): CondResult<T> {
+  const conflict = errors.some(
+    (e) =>
+      /ConditionalCheckFailed/i.test(e.errorType ?? '') ||
+      /conditional request failed/i.test(e.message ?? ''),
+  );
+  return { ok: false, conflict, message: errors.map((e) => e.message).join('; ') };
+}
+
+/** Condition that matches the stored value, including "never set". */
+function condEq(field: string, value: unknown) {
+  return value === null || value === undefined
+    ? { [field]: { attributeExists: false } }
+    : { [field]: { eq: value } };
+}
+
+/**
+ * Update that only applies if `condition` still holds when DynamoDB writes it.
+ * Returns every field so live subscriptions receive complete records.
+ */
+async function updateIf<T>(
+  client: DataClient,
+  model: ModelName,
+  input: Record<string, unknown>,
+  condition: Record<string, unknown>,
+): Promise<CondResult<T>> {
+  const fields = modelFields[model];
+  if (!fields?.length) {
+    return { ok: false, conflict: false, message: `Schema fields unavailable for ${model}` };
+  }
+  const query = `mutation CondUpdate($input: Update${model}Input!, $condition: Model${model}ConditionInput) {
+    update${model}(input: $input, condition: $condition) { ${fields.join(' ')} }
+  }`;
+  try {
+    const res = (await client.graphql({ query, variables: { input, condition } })) as {
+      data?: Record<string, T>;
+      errors?: Array<{ message?: string; errorType?: string }>;
+    };
+    if (res.errors?.length) return toCondResult<T>(res.errors);
+    return { ok: true, data: res.data?.[`update${model}`] as T };
+  } catch (err) {
+    const errors = (err as { errors?: Array<{ message?: string; errorType?: string }> })?.errors;
+    return toCondResult<T>(errors ?? [{ message: String((err as Error)?.message ?? err) }]);
+  }
+}
+
+/**
+ * Applies `change` to the latest record, retrying when another request wrote first.
+ * `change` returns the fields to write and the condition proving nothing changed meanwhile,
+ * or null to stop.
+ */
+async function updateWithRetry<R, T>(
+  client: DataClient,
+  model: ModelName,
+  read: () => Promise<R | null>,
+  change: (
+    current: R,
+  ) => { input: Record<string, unknown>; condition: Record<string, unknown> } | null,
+): Promise<T | null> {
+  for (let attempt = 0; attempt < MAX_CONDITIONAL_ATTEMPTS; attempt++) {
+    const current = await read();
+    if (!current) return null;
+    const next = change(current);
+    if (!next) return null;
+    const res = await updateIf<T>(client, model, next.input, next.condition);
+    if (res.ok) return res.data;
+    if (!res.conflict) {
+      console.error(`Conditional ${model} update failed:`, res.message);
+      return null;
+    }
+    // Growing random back-off so a burst of simultaneous scans spreads out
+    await sleep(Math.random() * Math.min(250, 10 * 2 ** attempt));
+  }
+  console.error(`Conditional ${model} update gave up after repeated conflicts`);
+  return null;
+}
+
+/** Adds to the bus counters without losing concurrent changes. */
+async function adjustBusCounts(
+  client: DataClient,
+  busId: string,
+  tripId: string,
+  delta: { onBoard?: number; boarded?: number },
+) {
+  type Loc = Schema['BusLocation']['type'];
+  return updateWithRetry<Loc, Loc>(
+    client,
+    'BusLocation',
+    async () => (await client.models.BusLocation.get({ busId })).data,
+    (loc) =>
+      loc.tripId !== tripId
+        ? null
+        : {
+            input: {
+              busId,
+              onBoardCount: Math.max(0, (loc.onBoardCount ?? 0) + (delta.onBoard ?? 0)),
+              boardedCount: Math.max(0, (loc.boardedCount ?? 0) + (delta.boarded ?? 0)),
+            },
+            condition: {
+              and: [
+                condEq('tripId', loc.tripId),
+                condEq('onBoardCount', loc.onBoardCount),
+                condEq('boardedCount', loc.boardedCount),
+              ],
+            },
+          },
+  );
+}
+
+type Page<T> = { data: T[] | null; nextToken?: string | null };
+
+/** Reads every page; single-page reads silently stop at the service's page size. */
+async function listAll<T>(fetchPage: (nextToken?: string) => Promise<Page<T>>): Promise<T[]> {
+  const items: T[] = [];
+  let token: string | undefined;
+  for (let page = 0; page < 100; page++) {
+    const res = await fetchPage(token);
+    items.push(...(res.data ?? []));
+    token = res.nextToken ?? undefined;
+    if (!token) break;
+  }
+  return items;
+}
+
+const listTripsForBus = (client: DataClient, busId: string) =>
+  listAll((nextToken) => client.models.Trip.listTripByBusId({ busId }, { nextToken }));
+
+const listLogsForStudent = (client: DataClient, studentId: string) =>
+  listAll((nextToken) =>
+    client.models.AttendanceLog.listAttendanceLogByStudentId({ studentId }, { nextToken }),
+  );
+
+const listLogsForTrip = (client: DataClient, tripId: string) =>
+  listAll((nextToken) =>
+    client.models.AttendanceLog.listAttendanceLogByTripId({ tripId }, { nextToken }),
+  );
+
+const isOpenTrip = (t: { status?: string | null } | null | undefined) =>
+  t?.status === 'active' || t?.status === 'sos';
+
+/** The bus's active trip, found from its live location record instead of scanning history. */
+async function getActiveTrip(client: DataClient, busId: string) {
+  const { data: loc } = await client.models.BusLocation.get({ busId });
+  if (loc?.tripId) {
+    const { data: trip } = await client.models.Trip.get({ id: loc.tripId });
+    if (trip?.busId === busId && isOpenTrip(trip)) return trip;
+  }
+  return null;
+}
+
+/** Deterministic ride id: a second create for the same ride fails instead of duplicating. */
+function rideId(tripId: string, studentLoginId: string, seq = 1): string {
+  return `ride_${tripId}_${studentLoginId}_${seq}`;
+}
+
+function isConflictError(errors: Array<{ message?: string; errorType?: string }> | undefined) {
+  if (!errors?.length) return false;
+  const result = toCondResult(errors);
+  return !result.ok && result.conflict;
 }
 
 async function getSigningKey(
@@ -309,8 +500,10 @@ async function handleMobileLogin(
   if (!profiles || profiles.length === 0) {
     // Fallback for mobile auto-capitalization mismatches against stored loginId
     const targetLower = loginId.toLowerCase();
-    const { data: allProfiles } = await client.models.UserProfile.list({ limit: 1000 });
-    profiles = (allProfiles ?? []).filter(
+    const allProfiles = await listAll((nextToken) =>
+      client.models.UserProfile.list({ limit: 1000, nextToken }),
+    );
+    profiles = allProfiles.filter(
       (p) => p.loginId.trim().toLowerCase() === targetLower,
     );
   }
@@ -374,8 +567,10 @@ async function handleMobileLogin(
     });
     if (!wardMatches || wardMatches.length === 0) {
       const targetLower = user.parentOfStudentId.trim().toLowerCase();
-      const { data: allProfiles } = await client.models.UserProfile.list({ limit: 1000 });
-      wardMatches = (allProfiles ?? []).filter(
+      const allProfiles = await listAll((nextToken) =>
+        client.models.UserProfile.list({ limit: 1000, nextToken }),
+      );
+      wardMatches = allProfiles.filter(
         (p) => p.loginId.trim().toLowerCase() === targetLower,
       );
     }
@@ -472,12 +667,7 @@ async function handleDriverTripAction(
 
   if (action === 'start') {
     // Close any stale open trips for this bus so orphaned trips cannot linger
-    const { data: existingTrips } = await client.models.Trip.listTripByBusId({
-      busId,
-    });
-    const openTrips = (existingTrips ?? []).filter(
-      (t) => t.status === 'active' || t.status === 'sos',
-    );
+    const openTrips = (await listTripsForBus(client, busId)).filter(isOpenTrip);
     const nowIso = new Date().toISOString();
     await Promise.all(
       openTrips.map((t) =>
@@ -532,6 +722,7 @@ async function handleDriverTripAction(
       speed: 0,
       heading: 0,
       boardedCount: 0,
+      onBoardCount: 0,
       destination: resolvedDestination,
       tripDirection,
       stopsJson: directionalRoute.stopsJson,
@@ -721,10 +912,14 @@ async function handleDriverTripAction(
     });
     const { data: existingLoc } = await client.models.BusLocation.get({ busId });
     if (existingLoc && existingLoc.tripId === tripId) {
+      // Recount from the ride records, which are the source of truth for the counters
+      const rides = await listLogsForTrip(client, tripId);
       await client.models.BusLocation.update({
         busId,
         speed: 0,
         tripStatus: 'completed',
+        boardedCount: rides.length,
+        onBoardCount: 0,
       });
     }
     return {
@@ -838,20 +1033,16 @@ async function handleVerifyStudentBoarding(
     };
   }
 
-  const { data: existingLogs } = await client.models.AttendanceLog.listAttendanceLogByStudentId({
-    studentId: student.loginId,
-  });
-  const duplicate = (existingLogs ?? []).some((log) => log.tripId === qrTripId);
-  if (duplicate) {
-    return {
-      success: false,
-      message: `Duplicate Boarding: Already boarded for Trip ${qrTripId}.`,
-    };
+  const duplicateMessage = `Duplicate Boarding: Already boarded for Trip ${qrTripId}.`;
+  const tripLogs = await listLogsForTrip(client, qrTripId);
+  if (tripLogs.some((log) => log.studentId === student.loginId)) {
+    return { success: false, message: duplicateMessage };
   }
 
   const boardedAt = new Date().toISOString();
   const { data: createdAttendance, errors: attErrors } =
     await client.models.AttendanceLog.create({
+      id: rideId(qrTripId, student.loginId),
       tripId: qrTripId,
       busId: qrBusId,
       studentId: student.loginId,
@@ -862,6 +1053,10 @@ async function handleVerifyStudentBoarding(
       unpaidOverride: !feeCheck.isPermanentValid && feeCheck.isBusOverrideActive,
       markedByAdmin: false,
     });
+  if (isConflictError(attErrors)) {
+    // A simultaneous scan for the same ride already created it
+    return { success: false, message: duplicateMessage };
+  }
   if (attErrors?.length || !createdAttendance) {
     return {
       success: false,
@@ -869,13 +1064,7 @@ async function handleVerifyStudentBoarding(
     };
   }
 
-  const { errors: locUpdateErrors } = await client.models.BusLocation.update({
-    busId: qrBusId,
-    boardedCount: (busLoc.boardedCount ?? 0) + 1,
-  });
-  if (locUpdateErrors?.length) {
-    console.error('BusLocation boardedCount update failed:', locUpdateErrors);
-  }
+  await adjustBusCounts(client, qrBusId, qrTripId, { onBoard: 1, boarded: 1 });
 
   return {
     success: true,
@@ -915,29 +1104,24 @@ async function handleGetParentWardStatus(
   if (!assignedBusId) {
     return { success: false, message: 'Linked student has no assigned bus.' };
   }
-  const [{ data: logs }, { data: busTrips }, { data: busRecord }] = await Promise.all([
-    client.models.AttendanceLog.listAttendanceLogByStudentId({
-      studentId: ward.loginId,
-    }),
-    client.models.Trip.listTripByBusId({ busId: assignedBusId }),
+  const [logs, busTrips, { data: busRecord }, activeTrip] = await Promise.all([
+    listLogsForStudent(client, ward.loginId),
+    listTripsForBus(client, assignedBusId),
     client.models.Bus.get({ busId: assignedBusId }),
+    getActiveTrip(client, assignedBusId),
   ]);
 
   const wardFee = isFeeCurrentlyValid(ward, busRecord);
 
-  const activeTrip = (busTrips ?? []).find(
-    (t) => t.status === 'active' || t.status === 'sos',
-  );
-
   const todayKey = toIstDateKey();
-  const sortedLogs = [...(logs ?? [])].sort((a, b) =>
+  const sortedLogs = [...logs].sort((a, b) =>
     (b.scannedAt ?? '').localeCompare(a.scannedAt ?? ''),
   );
   const relevantLog =
     (activeTrip ? sortedLogs.find((l) => l.tripId === activeTrip.id) : undefined) ??
     sortedLogs.find((l) => l.scannedAt && toIstDateKey(l.scannedAt) === todayKey);
 
-  const todayTrips = [...(busTrips ?? [])]
+  const todayTrips = [...busTrips]
     .filter((t) => {
       const refIso = t.startedAt ?? t.endedAt;
       return refIso ? toIstDateKey(refIso) === todayKey : false;
@@ -1014,26 +1198,17 @@ async function handlePassengerSosAction(
 
   const category = normalizeSosCategory(args.category);
   const busId = session.busId;
-  const { data: busTrips } = await client.models.Trip.listTripByBusId({ busId });
+  const activeTrip = await getActiveTrip(client, busId);
   const requestedTripId = String(args.tripId ?? '').trim();
-  const activeTrip =
-    (requestedTripId
-      ? (busTrips ?? []).find((t) => t.id === requestedTripId)
-      : undefined) ??
-    (busTrips ?? []).find((t) => t.status === 'active' || t.status === 'sos');
-
-  if (!activeTrip || activeTrip.status === 'completed') {
+  if (!activeTrip || (requestedTripId && requestedTripId !== activeTrip.id)) {
     return {
       success: false,
       message: 'Passenger SOS is only available during an active bus trip.',
     };
   }
 
-  const { data: logs } = await client.models.AttendanceLog.listAttendanceLogByStudentId({
-    studentId: session.loginId,
-  });
-  const isBoardedOnTrip = (logs ?? []).some((l) => l.tripId === activeTrip.id);
-  if (!isBoardedOnTrip) {
+  const tripLogs = await listLogsForTrip(client, activeTrip.id);
+  if (!tripLogs.some((l) => l.studentId === session.loginId)) {
     return {
       success: false,
       message: 'Scan Bus QR upon boarding first to confirm you are on this bus.',
@@ -1041,58 +1216,79 @@ async function handlePassengerSosAction(
   }
 
   const { data: profile } = await client.models.UserProfile.get({ userId: session.sub });
-  let reporters: Array<{
+  type Reporter = {
     userId: string;
     loginId: string;
     fullName: string;
     category: string;
     triggeredAt: string;
     resolvedAt?: string;
-  }> = [];
-
-  if (activeTrip.sosReporterIdsJson) {
-    try {
-      const parsed = JSON.parse(activeTrip.sosReporterIdsJson);
-      if (Array.isArray(parsed)) reporters = parsed;
-    } catch {
-      reporters = [];
-    }
-  }
-
-  const nowIso = new Date().toISOString();
-  // Votes stamped resolvedAt belong to an earlier incident: kept for history, never counted.
-  const existingIdx = reporters.findIndex(
-    (r) => r.userId === session.sub && !r.resolvedAt,
-  );
-  const reporterEntry = {
-    userId: session.sub,
-    loginId: session.loginId,
-    fullName: profile?.fullName ?? session.loginId,
-    category,
-    triggeredAt: nowIso,
   };
-  if (existingIdx >= 0) {
-    reporters[existingIdx] = reporterEntry;
-  } else {
-    reporters.push(reporterEntry);
+  const parseReporters = (raw?: string | null): Reporter[] => {
+    try {
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const { data: busLoc } = await client.models.BusLocation.get({ busId });
+  const onBoard = busLoc?.onBoardCount ?? busLoc?.boardedCount ?? 0;
+  const nowIso = new Date().toISOString();
+  let outcome = { escalated: false, openVoteCount: 0, effectiveBoarded: 1, threshold: 1 };
+
+  // Votes go through a conditional update, so simultaneous votes are never lost
+  type TripT = Schema['Trip']['type'];
+  const saved = await updateWithRetry<TripT, TripT>(
+    client,
+    'Trip',
+    async () => (await client.models.Trip.get({ id: activeTrip.id })).data,
+    (trip) => {
+      if (!isOpenTrip(trip)) return null;
+      const reporters = parseReporters(trip.sosReporterIdsJson);
+      // Votes stamped resolvedAt belong to an earlier incident: kept for history, never counted
+      const existingIdx = reporters.findIndex((r) => r.userId === session.sub && !r.resolvedAt);
+      const entry: Reporter = {
+        userId: session.sub,
+        loginId: session.loginId,
+        fullName: profile?.fullName ?? session.loginId,
+        category,
+        triggeredAt: nowIso,
+      };
+      if (existingIdx >= 0) reporters[existingIdx] = entry;
+      else reporters.push(entry);
+
+      const openVoteCount = reporters.filter((r) => !r.resolvedAt).length;
+      const effectiveBoarded = Math.max(onBoard, openVoteCount, 1);
+      const threshold = Math.floor(effectiveBoarded / 2) + 1;
+      // Escalate once per incident; later votes just add to the count
+      const escalated = openVoteCount >= threshold && trip.status !== 'sos';
+      outcome = { escalated, openVoteCount, effectiveBoarded, threshold };
+      return {
+        input: {
+          id: trip.id,
+          sosReporterIdsJson: JSON.stringify(reporters),
+          ...(escalated && {
+            status: 'sos',
+            sosCategory: category,
+            sosTriggerSource: 'passengers_majority',
+          }),
+        },
+        condition: condEq('sosReporterIdsJson', trip.sosReporterIdsJson),
+      };
+    },
+  );
+  if (!saved) {
+    return { success: false, message: 'Could not record your SOS. Please try again.' };
   }
 
-  const openVoteCount = reporters.filter((r) => !r.resolvedAt).length;
-  const { data: busLoc } = await client.models.BusLocation.get({ busId });
-  const effectiveBoarded = Math.max(busLoc?.boardedCount ?? 0, openVoteCount, 1);
-  const majorityThreshold = Math.floor(effectiveBoarded / 2) + 1;
-  const majorityReached = openVoteCount >= majorityThreshold;
-
-  const updatedSosJson = JSON.stringify(reporters);
-  if (majorityReached) {
+  const { escalated, openVoteCount, effectiveBoarded, threshold } = outcome;
+  if (escalated) {
     const buzzerAlertId = `buz_${randomBytes(6).toString('hex')}`;
     const msg = `${openVoteCount}/${effectiveBoarded} passengers reported ${sosCategoryLabel(category)} on ${busId}.`;
     await client.models.Trip.update({
       id: activeTrip.id,
-      status: 'sos',
-      sosCategory: category,
-      sosTriggerSource: 'passengers_majority',
-      sosReporterIdsJson: updatedSosJson,
       buzzerAlertId,
       buzzerTriggeredAt: nowIso,
     });
@@ -1114,28 +1310,21 @@ async function handlePassengerSosAction(
       escalated: true,
       reporterCount: openVoteCount,
       boardedCount: effectiveBoarded,
-      threshold: majorityThreshold,
+      threshold,
       message: `Majority SOS triggered (${openVoteCount}/${effectiveBoarded}). Driver buzzer & Admin alert sent!`,
     };
   }
 
-  await client.models.Trip.update({
-    id: activeTrip.id,
-    sosReporterIdsJson: updatedSosJson,
-  });
   if (busLoc) {
-    await client.models.BusLocation.update({
-      busId,
-      sosReporterCount: openVoteCount,
-    });
+    await client.models.BusLocation.update({ busId, sosReporterCount: openVoteCount });
   }
   return {
     success: true,
     escalated: false,
     reporterCount: openVoteCount,
     boardedCount: effectiveBoarded,
-    threshold: majorityThreshold,
-    message: `SOS vote recorded (${openVoteCount}/${effectiveBoarded}). Driver & Admin alert escalates at ${majorityThreshold}+.`,
+    threshold,
+    message: `SOS vote recorded (${openVoteCount}/${effectiveBoarded}). Driver & Admin alert escalates at ${threshold}+.`,
   };
 }
 

@@ -462,6 +462,8 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
     }
     const loc = busLocations.find((l) => l.busId === busId);
     const { errors } = await client.models.AttendanceLog.create({
+      // Same id the server uses, so a passenger cannot be boarded twice on one trip
+      id: `ride_${tripId}_${passenger.loginId}_1`,
       tripId,
       busId,
       studentId: passenger.loginId,
@@ -477,6 +479,7 @@ const FleetPortal: FC<FleetPortalProps> = ({ adminEmail, onSignOut }) => {
       await client.models.BusLocation.update({
         busId,
         boardedCount: (loc.boardedCount ?? 0) + 1,
+        onBoardCount: (loc.onBoardCount ?? 0) + 1,
       });
     }
     showToast(`Marked ${passenger.fullName} boarded on ${busId}.`);

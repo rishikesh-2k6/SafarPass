@@ -87,6 +87,8 @@ const schema = a
         speed: a.float().default(0),
         heading: a.float().default(0),
         boardedCount: a.integer().default(0),
+        // Passengers currently on the bus; changed only by conditional updates in transitGateway
+        onBoardCount: a.integer().default(0),
         destination: a.string(),
         tripDirection: a.string(),
         stopsJson: a.string(),
@@ -119,7 +121,8 @@ const schema = a
         unpaidOverride: a.boolean().default(false),
         markedByAdmin: a.boolean().default(false),
       })
-      .secondaryIndexes((index) => [index('studentId')])
+      // Only one new index per deploy: adding several at once made CloudFormation roll back
+      .secondaryIndexes((index) => [index('studentId'), index('tripId')])
       .authorization((allow) => [allow.group('ADMINS')]),
 
     mobileLogin: a
